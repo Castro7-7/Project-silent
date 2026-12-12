@@ -18,11 +18,13 @@ Em desenvolvimento:
 
 - **Missões 05–08:** seladas por enquanto, em construção.
 
+NPCs têm ações legíveis (comer, beber, conversar gesticulando, trabalhar, nadar, boiar e tomar sol — com roupa de banho na piscina/spa), os prédios têm telhado de verdade que esmaece ao entrar (dollhouse), a câmera fica sobre o ombro sem atravessar paredes nem revelar o mapa por cima, e o áudio é suave (ambiente de festa discreto, sem beeps estridentes; volume e mudo nas configurações).
+
 Sistemas já implementados: arsenal (garrote, pistola silenciada e fuzil, com munição limitada), itens (moedas, garrafa arremessável, veneno e chave-mestra), armadilhas ambientais (lustres, gás, painel elétrico, interruptores, rádio/TV de distração, cofre, computadores, passagem secreta), câmeras que podem ser desativadas, hackeadas ou destruídas, áreas VIP com seguranças que reconhecem disfarces, salvamento de campanha e melhores avaliações no navegador, e suporte completo a mobile.
 
 ## Como jogar
 
-Abra o link acima ou rode localmente (veja abaixo). Entre na missão, leia o briefing e os objetivos, e complete os alvos antes de escapar.
+Abra o link acima ou rode localmente (veja abaixo). Entre na missão e leia o resumo do briefing (alvo, onde ele fica, objetivo opcional e ponto de fuga). Durante a missão, o marcador na tela aponta o alvo com a distância; ao eliminar todos os alvos, o objetivo vira **FUJA DO LOCAL** e o marcador verde leva ao ponto de saída — fique no círculo verde por 2 segundos para finalizar e ver a avaliação. Tentar sair antes avisa que o alvo ainda está vivo.
 
 ### Teclado e mouse
 
@@ -33,6 +35,7 @@ Abra o link acima ou rode localmente (veja abaixo). Entre na missão, leia o bri
 - **1 / 2 / 3** — trocar de arma (garrote, pistola silenciada, fuzil)
 - **Q** — moeda de distração · **V** — garrafa arremessável
 - **I / TAB** — inventário / objetivos
+- **R (segurar)** — instinto: destaca o alvo e o ponto de fuga através das paredes
 
 Guardas enxergam dentro de um cone de visão e paredes bloqueiam a vista. Em combate, a precisão deles varia com distância, seu movimento, postura e tempo de exposição — correr, agachar e quebrar a linha de visão fazem os tiros errarem de verdade. Entrar em área VIP ou restrita com o disfarce errado não vira tiroteio na hora: o guarda aborda, avisa com fala na tela e dá um prazo para sair — obedecer encerra o assunto, insistir (ou sacar uma arma) escala para combate. Civis que notam algo estranho olham, fogem ou avisam a segurança; quem investiga vai ao ponto da evidência, procura por um tempo limitado e desiste se você quebrar a linha de visão.
 
