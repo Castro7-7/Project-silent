@@ -12,9 +12,11 @@ Missões jogáveis:
 - **Missão 02 — THE LAST CHECK-IN:** hotel expandido (spa, sauna/vestiário, centro de convenções e sala de reuniões), cerca de 40 NPCs, 2 alvos, suíte VIP com cartão de acesso e 7 câmeras.
 - **Missão 03 — RED CARPET:** gala expandida (jardim de inverno, estufa, lounge VIP e bar privativo), 55 NPCs, 12 guardas, 2 alvos, área VIP com passe dourado, 8 câmeras e fuga de limusine.
 
+- **Missão 04 — THE PRIVATE PARTY:** residência de alto padrão de dois andares em festa privada noturna — rua com casas vizinhas, garagem para dois carros, quintal com piscina, churrasqueira coberta, cachorro (Rex) e portão dos fundos; interior completo nos dois andares com escada funcional, varanda e áreas privadas restritas. 45 NPCs (30 convidados, 4 moradores, 4 funcionários, 6 seguranças e o alvo Eduardo Salles com segurança particular e rotina dinâmica entre sala, jantar, churrasco, piscina e escritório). Oportunidades: bebida envenenável, válvula de gás da churrasqueira, lustre da sala e isolamento no escritório. Rotas de infiltração: portão principal, garagem, entrada de serviço, janelas escaláveis e portão dos fundos.
+
 Em desenvolvimento:
 
-- **Missões 04–08:** seladas por enquanto, em construção.
+- **Missões 05–08:** seladas por enquanto, em construção.
 
 Sistemas já implementados: arsenal (garrote, pistola silenciada e fuzil, com munição limitada), itens (moedas, garrafa arremessável, veneno e chave-mestra), armadilhas ambientais (lustres, gás, painel elétrico, interruptores, rádio/TV de distração, cofre, computadores, passagem secreta), câmeras que podem ser desativadas, hackeadas ou destruídas, áreas VIP com seguranças que reconhecem disfarces, salvamento de campanha e melhores avaliações no navegador, e suporte completo a mobile.
 

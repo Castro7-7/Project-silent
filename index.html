@@ -644,7 +644,7 @@ const MISSIONS=[
  {n:1,t:'THE INVITATION',loc:'Mansão Halden, interior',alvos:1,npcs:25,dif:'Fácil',desc:'Um empresário vende uma lista de agentes. A festa dele é a sua porta de entrada.',play:true},
  {n:2,t:'THE LAST CHECK-IN',loc:'Hotel Meridian, capital',alvos:2,npcs:40,dif:'Fácil / Intermediária',desc:'O intermediário da rede clandestina nunca sai da suíte 1204. Você vai fazer check-in.',play:true},
  {n:3,t:'RED CARPET',loc:'Gala de moda, semana de moda',alvos:2,npcs:55,dif:'Intermediária',desc:'Dois investidores do Diretório desfilam sob os flashes. Um deles não volta para o camarim.',play:true},
- {n:4,t:'BLACKOUT',loc:'Complexo tecnológico Vantek',alvos:3,npcs:65,dif:'Intermediária',desc:'O diretor de operações ilegais trabalha atrás de servidores e biometria. Apague as luzes dele.'},
+ {n:4,t:'THE PRIVATE PARTY',loc:'Residência Salles, festa privada',alvos:1,npcs:45,dif:'Intermediária',desc:'Uma casa de família, dois andares e uma festa cheia. O convidado de honra não sai da lista — ele cai dela.',play:true},
  {n:5,t:'COLD BLOOD',loc:'Resort alpino de luxo',alvos:3,npcs:75,dif:'Difícil',desc:'Três membros de alto escalão, um heliponto e neve até o joelho. O Diretório se reúne para decidir seu destino.'},
  {n:6,t:'THE EMBASSY',loc:'Embaixada internacional',alvos:2,npcs:90,dif:'Muito difícil',desc:'Imunidade diplomática protege os alvos. Não protege de você.'},
  {n:7,t:'GHOST PROTOCOL',loc:'Arranha-céu corporativo',alvos:4,npcs:110,dif:'Extrema',desc:'Quatro executivos, quarenta andares de segurança. A caçada agora é contra você.'},
@@ -719,7 +719,13 @@ try{
   }
 }catch(e){}
 /* ---------------- MUNDO / COLISÃO ---------------- */
-const colliders=[]; // {x1,z1,x2,z2, door?}
+const colliders=[]; // {x1,z1,x2,z2, door?, floor?}
+let curFloor=0;        // andar em construção (missão 4: 0=térreo, 1=superior)
+let buildParent=null;  // grupo pai dos meshes em construção (andar superior some p/ quem está embaixo)
+let upperGroup=null;   // interior do 2º andar da missão 4
+let dog=null;          // cachorro da missão 4 (entidade própria, fora de npcs)
+function floorOfY(y){ return (y||0)>1.6?1:0; }
+function sameFloorY(a,b){ return Math.abs((a||0)-(b||0))<=1.7; }
 const doors=[], containers=[], interactables=[], camerasSec=[];
 /* ---- texturas procedurais (canvas, geradas 1x e reutilizadas em tudo) ----
    Mármore com veios, madeira com grão, gesso/plaster, metal escovado e tecido:
@@ -764,43 +770,43 @@ const MAT={
   red:new THREE.MeshStandardMaterial({color:0xc93d49,roughness:0.92,map:TEX.fabric}),
   glass:new THREE.MeshStandardMaterial({color:0xaec6d8,roughness:0.06,metalness:0.4,transparent:true,opacity:0.32})
 };
-function box(w,h,d,mat,x,y,z,parent,shadow=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;(parent||worldGroup).add(m);return m;}
-function addWall(cx,cz,w,d,mat,h){ h=h||3.4; const m=box(w,h,d,mat||MAT.wall,cx,h/2,cz); const c={x1:cx-w/2,z1:cz-d/2,x2:cx+w/2,z2:cz+d/2,mesh:m}; colliders.push(c); return c; }
-function addBlock(cx,cz,w,d,h,mat,collide=true){ const m=box(w,h,d,mat,cx,h/2,cz); if(collide)colliders.push({x1:cx-w/2,z1:cz-d/2,x2:cx+w/2,z2:cz+d/2,mesh:m}); return m; }
+function box(w,h,d,mat,x,y,z,parent,shadow=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;(parent||buildParent||worldGroup).add(m);return m;}
+function addWall(cx,cz,w,d,mat,h){ h=h||3.4; const m=box(w,h,d,mat||MAT.wall,cx,curFloor*3.2+h/2,cz); const c={x1:cx-w/2,z1:cz-d/2,x2:cx+w/2,z2:cz+d/2,mesh:m}; if(G.mission===4)c.floor=curFloor; colliders.push(c); return c; }
+function addBlock(cx,cz,w,d,h,mat,collide=true){ const m=box(w,h,d,mat,cx,curFloor*3.2+h/2,cz); if(collide){ const c={x1:cx-w/2,z1:cz-d/2,x2:cx+w/2,z2:cz+d/2,mesh:m}; if(G.mission===4)c.floor=curFloor; colliders.push(c); } return m; }
 function addDoor(cx,cz,vertical){
   const grp=new THREE.Group();
   if(vertical){ grp.position.set(cx,0,cz-0.85); } else { grp.position.set(cx-0.85,0,cz); }
-  worldGroup.add(grp);
+  grp.position.y=curFloor*3.2; (buildParent||worldGroup).add(grp);
   const leaf=box(vertical?0.12:1.7,2.5,vertical?1.7:0.12,MAT.wood,0,1.25,0,grp);
   // pivô na borda da folha
   if(vertical){leaf.position.z=0.85; grp.userData.axis='z';} else {leaf.position.x=0.85; grp.userData.axis='x';}
-  const col={x1:cx-(vertical?0.35:0.9),z1:cz-(vertical?0.9:0.35),x2:cx+(vertical?0.35:0.9),z2:cz+(vertical?0.9:0.35),door:true};
+  const col={x1:cx-(vertical?0.35:0.9),z1:cz-(vertical?0.9:0.35),x2:cx+(vertical?0.35:0.9),z2:cz+(vertical?0.9:0.35),door:true}; if(G.mission===4)col.floor=curFloor;
   colliders.push(col);
-  const door={grp,col,open:false,angle:0,cx,cz,locked:false};
+  const door={grp,col,open:false,angle:0,cx,cz,locked:false}; col.doorRef=door;
   doors.push(door);
-  interactables.push({x:cx,z:cz,r:2.1,type:'door',door,label:()=>door.locked?(door.cardDoor?(G.hasKeycard?'Usar o cartão VIP':'Porta da suíte VIP — precisa do cartão de acesso'):(G.hasMasterKey?'Destrancar porta com a chave-mestra':'Porta trancada — precisa da chave-mestra')):'Abrir / fechar porta'});
+  interactables.push({x:cx,z:cz,y:curFloor*3.2,r:2.1,type:'door',door,label:()=>door.locked?(door.cardDoor?(G.hasKeycard?'Usar o cartão VIP':'Porta da suíte VIP — precisa do cartão de acesso'):(G.hasMasterKey?'Destrancar porta com a chave-mestra':'Porta trancada — precisa da chave-mestra')):'Abrir / fechar porta'});
   return door;
 }
 function addContainer(cx,cz,label){
-  const g=new THREE.Group(); g.position.set(cx,0,cz); worldGroup.add(g);
+  const g=new THREE.Group(); g.position.set(cx,curFloor*3.2,cz); (buildParent||worldGroup).add(g);
   box(1.2,2.3,0.7,MAT.wood,0,1.15,0,g); box(0.06,1.9,0.55,MAT.gold,-0.3,1.05,0.36,g,false);
-  colliders.push({x1:cx-0.6,z1:cz-0.35,x2:cx+0.6,z2:cz+0.35});
-  const c={x:cx,z:cz,label,bodies:0}; containers.push(c);
-  interactables.push({x:cx,z:cz,r:2.0,type:'container',container:c,label:()=>player.carrying?'Esconder corpo no '+label:(player.hiddenIn===c?'Sair do '+label:'Esconder-se no '+label)});
+  { const cc={x1:cx-0.6,z1:cz-0.35,x2:cx+0.6,z2:cz+0.35}; if(G.mission===4)cc.floor=curFloor; colliders.push(cc); }
+  const c={x:cx,z:cz,y:curFloor*3.2,label,bodies:0}; containers.push(c);
+  interactables.push({x:cx,z:cz,y:curFloor*3.2,r:2.0,type:'container',container:c,label:()=>player.carrying?'Esconder corpo no '+label:(player.hiddenIn===c?'Sair do '+label:'Esconder-se no '+label)});
   return c;
 }
 function floorSlab(x1,z1,x2,z2,color,y){ const m=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1,z2-z1),new THREE.MeshStandardMaterial({color,roughness:0.34,metalness:0.14,map:(color===0x7a1620||color===0x7a2e2e)?TEX.fabric:TEX.stone,envMapIntensity:0.5}));
-  m.rotation.x=-Math.PI/2; m.position.set((x1+x2)/2,y||0.02,(z1+z2)/2); m.receiveShadow=true; worldGroup.add(m); return m; }
+  m.rotation.x=-Math.PI/2; m.position.set((x1+x2)/2,y||0.02,(z1+z2)/2); m.receiveShadow=true; (buildParent||worldGroup).add(m); return m; }
 
 /* ---- anexos (mapas expandidos): salas novas ligadas por portas de verdade ---- */
 function addPickup(x,z,label,fn){
-  const it={x,z,r:2.0,label:()=>label,act:()=>{ it.done=true; fn(); },dur:0.6};
+  const it={x,z,y:curFloor*3.2,r:2.0,label:()=>label,act:()=>{ it.done=true; fn(); },dur:0.6};
   interactables.push(it); return it;
 }
 function addUniform(x,z,disguise,label,color){
-  box(0.7,1.5,0.35,new THREE.MeshStandardMaterial({color,roughness:0.85}),x,0.95,z,null,false);
-  colliders.push({x1:x-0.35,z1:z-0.2,x2:x+0.35,z2:z+0.2});
-  const it={x,z,r:2.0,label:()=>label,act:()=>{ applyDisguise(disguise); AudioSys.pickup();
+  box(0.7,1.5,0.35,new THREE.MeshStandardMaterial({color,roughness:0.85}),x,curFloor*3.2+0.95,z,null,false);
+  { const cc={x1:x-0.35,z1:z-0.2,x2:x+0.35,z2:z+0.2}; if(G.mission===4)cc.floor=curFloor; colliders.push(cc); }
+  const it={x,z,y:curFloor*3.2,r:2.0,label:()=>label,act:()=>{ applyDisguise(disguise); AudioSys.pickup();
     toast('DISFARCE VESTIDO',DISGUISES[disguise].name+' — agora você pertence a outro lugar.'); },dur:0.9};
   interactables.push(it); return it;
 }
@@ -1039,13 +1045,13 @@ function addAmbience(){
   });
 }
 function makeCamera(x,z,baseYaw,name){
-  const g=new THREE.Group(); g.position.set(x,3.1,z); worldGroup.add(g);
+  const g=new THREE.Group(); g.position.set(x,curFloor*3.2+3.1,z); (buildParent||worldGroup).add(g);
   box(0.34,0.2,0.5,MAT.dark,0,0,0,g);
   const lamp=box(0.08,0.08,0.08,new THREE.MeshBasicMaterial({color:0xff3020}),0,0.06,0.28,g,false);
   const coneGeo=new THREE.ConeGeometry(2.6,7,20,1,true);
   const cone=new THREE.Mesh(coneGeo,new THREE.MeshBasicMaterial({color:0xff4030,transparent:true,opacity:0.05,depthWrite:false,side:THREE.DoubleSide}));
   cone.rotation.x=Math.PI/2+0.5; cone.position.set(0,-1.1,3.2); g.add(cone);
-  camerasSec.push({grp:g,x,z,baseYaw,yaw:baseYaw,name,lamp,cone,dead:false});
+  camerasSec.push({grp:g,x,z,y:curFloor*3.2,baseYaw,yaw:baseYaw,name,lamp,cone,dead:false});
 }
 /* zonas e permissões de disfarce (trocadas por missão) */
 const ZONES_M1=[
@@ -1062,12 +1068,13 @@ const ZONES_M1=[
 ];
 let ZONES=ZONES_M1;
 let WORLD_BOUNDS={x1:-34,z1:-24,x2:34,z2:20}; // limites jogáveis da missão atual (mapas expandidos)
-function zoneAt(x,z){ for(const zn of ZONES) if(x>=zn.x1&&x<=zn.x2&&z>=zn.z1&&z<=zn.z2) return zn; return ZONES[ZONES.length-1]; }
+function zoneAt(x,z,y){ const f=floorOfY(y||0); let fb=null; for(const zn of ZONES){ if(x>=zn.x1&&x<=zn.x2&&z>=zn.z1&&z<=zn.z2){ if(zn.floor===undefined||zn.floor===f)return zn; if(!fb)fb=zn; } } return fb||ZONES[ZONES.length-1]; }
 function isTrespassing(zn){ if(!zn.allow.includes(player.disguise))return true; if(zn.card&&!G.hasKeycard)return true; return false; }
 function doorPassable(d){ return d.open||d.angle<-0.9; }
-function collideCircle(px,pz,r){
+function collideCircle(px,pz,r,y){
   for(const c of colliders){
-    if(c.door){ const d=doors.find(dd=>dd.col===c); if(d&&doorPassable(d)) continue; }
+    if(y!==undefined&&c.floor!==undefined&&!sameFloorY(c.floor*3.2,y))continue;
+    if(c.door){ const d=c.doorRef; if(d&&doorPassable(d)) continue; }
     const nx=clamp(px,c.x1,c.x2), nz=clamp(pz,c.z1,c.z2);
     const dx=px-nx, dz=pz-nz, d2=dx*dx+dz*dz;
     if(d2<r*r){
@@ -1078,9 +1085,11 @@ function collideCircle(px,pz,r){
   }
   return [clamp(px,WORLD_BOUNDS.x1+0.6,WORLD_BOUNDS.x2-0.6),clamp(pz,WORLD_BOUNDS.z1+0.6,WORLD_BOUNDS.z2-0.6)];
 }
-function segHitsWall(x1,z1,x2,z2){
+function segHitsWall(x1,z1,x2,z2,y){
   for(const c of colliders){
-    if(c.door){ const d=doors.find(dd=>dd.col===c); if(d&&doorPassable(d)) continue; }
+    if(c.vision===false)continue;
+    if(y!==undefined&&c.floor!==undefined&&!sameFloorY(c.floor*3.2,y))continue;
+    if(c.door){ const d=c.doorRef; if(d&&doorPassable(d)) continue; }
     if(segRect(x1,z1,x2,z2,c)) return true;
   } return false;
 }
@@ -1179,17 +1188,17 @@ function animHuman(h,dt,moving,speed,crouch){
   h.legL.rotation.z=0.02; h.legR.rotation.z=-0.02;
   h.armL.rotation.x=-sw*0.85; h.armR.rotation.x=sw*0.85;
   h.armL.rotation.z=0.07+Math.abs(sw)*0.05; h.armR.rotation.z=-0.07-Math.abs(sw)*0.05;
-  h.grp.position.y=moving?Math.abs(Math.sin(h.animT*3.4))*0.05:(Math.sin(h.animT*1.4)*0.008); // passo + respiração parado
+  h.grp.position.y=(h.baseY||0)+(moving?Math.abs(Math.sin(h.animT*3.4))*0.05:(Math.sin(h.animT*1.4)*0.008)); // passo + respiração parado
   if(h.head)h.head.rotation.x=crouch?0.22:(moving?0.05:Math.sin(h.animT*0.7)*0.03);
   if(crouch){ h.legL.rotation.x=0.85; h.legR.rotation.x=-0.5; h.torso.rotation.x=0.3; if(h.shoulders)h.shoulders.rotation.x=0.3; }
   else { h.torso.rotation.x=moving?clamp(speed*0.018,0.03,0.11):0.01; if(h.shoulders)h.shoulders.rotation.x=h.torso.rotation.x; }
 }
-function setDowned(h){ h.grp.rotation.x=-Math.PI/2; h.grp.position.y=0.16; h.legL.rotation.x=0;h.legR.rotation.x=0;h.armL.rotation.x=0.3;h.armR.rotation.x=-0.2; }
+function setDowned(h){ h.grp.rotation.x=-Math.PI/2; h.grp.position.y=(h.baseY||0)+0.16; h.legL.rotation.x=0;h.legR.rotation.x=0;h.armL.rotation.x=0.3;h.armR.rotation.x=-0.2; }
 
 /* ---------------- JOGADOR ---------------- */
 const player={
   h:makeHuman({shirt:0x15161a,pants:0x101114,skin:0xd8a888,hat:'hair',hair:0x0c0c0e}),
-  x:0,z:15,yaw:Math.PI,hp:100,disguise:'suit',crouch:false,hiddenIn:null,
+  x:0,z:15,y:0,yaw:Math.PI,hp:100,disguise:'suit',crouch:false,hiddenIn:null,
   carrying:null,dragBody:null,speedWalk:3.1,speedRun:5.6,stepT:0,dead:false,
   action:null,dash:null,curSpeed:0,aimBlend:0,carryBlend:0
 };
@@ -1331,7 +1340,7 @@ const LivingWorld={nextEvent:28,eventsFired:0,
   }
 };
 /* agendas dos alvos: fases nomeadas sobre as rotas existentes */
-const TARGET_AGENDAS={ 'Viktor Halden':['Escritório — revisar a lista','Salão — brindar com convidados','Piscina — beber sozinho','Salão — conversa reservada'], 'Rafael Duarte':['Suíte — telefonema cifrado','Suíte — uísque sozinho','Suíte — revisar documentos'], 'Madame Lin Kwan':['Restaurante — jantar','Restaurante — telefonema','Restaurante — sobremesa sozinha'], 'Vicente Saldanha':['Área VIP — champanhe com colecionadores','Passarela — primeira fila','Salão — fotos para a imprensa','Área VIP — brindar sozinho no bar'], 'Camille Moreau':['Camarins — retoque de maquiagem sozinha','Bastidores — conferir a coleção','Passarela — entrada triunfal','Camarins — telefonema cifrado'] };
+const TARGET_AGENDAS={ 'Viktor Halden':['Escritório — revisar a lista','Salão — brindar com convidados','Piscina — beber sozinho','Salão — conversa reservada'], 'Rafael Duarte':['Suíte — telefonema cifrado','Suíte — uísque sozinho','Suíte — revisar documentos'], 'Madame Lin Kwan':['Restaurante — jantar','Restaurante — telefonema','Restaurante — sobremesa sozinha'], 'Vicente Saldanha':['Área VIP — champanhe com colecionadores','Passarela — primeira fila','Salão — fotos para a imprensa','Área VIP — brindar sozinho no bar'], 'Camille Moreau':['Camarins — retoque de maquiagem sozinha','Bastidores — conferir a coleção','Passarela — entrada triunfal','Camarins — telefonema cifrado'], 'Eduardo Salles':['Sala de estar — brindar com convidados','Quintal — churrasco com os amigos','Piscina — conversa reservada','Escritório — telefonema sozinho'] };
 function targetAgendaStep(n){ const ag=TARGET_AGENDAS[n.name]; if(!ag)return ''; return ag[Math.floor((G.time/38+n.name.length)%ag.length)]; }
 function targetIsIsolated(n){ return !npcs.some(o=>o!==n&&o.alive&&dist2d(o.x,o.z,n.x,n.z)<6.5); }
 /* ---- 7. CONSEQUÊNCIAS ENTRE MISSÕES ---- */
@@ -1385,14 +1394,14 @@ function buildNPCs(defs){
     h.grp.scale.set(0.92+(seed%15)*0.01,0.93+(seed%14)*0.01,0.92+(seed%15)*0.01);
     const start=def.route?def.route[0]:(def.follow?[10,0]:[0,0]);
     const pers=personalityFor(def);
-    const n={def,name:def.name,role:def.role,h,x:start[0],z:start[1],yaw:Math.random()*6.28,
+    const n={def,name:def.name,role:def.role,h,x:start[0],z:start[1],y:(def.floor||0)*3.2,yaw:Math.random()*6.28,
       state:'routine',wp:0,waitT:Math.random()*3,suspicion:0,alive:true,found:false,hidden:false,
       targetX:start[0],targetZ:start[1],invX:0,invZ:0,invT:0,searchT:0,shootT:0,knownX:0,knownZ:0,
       hasSeenBody:false,panicT:0,reportGuard:null,speed:def.speed||1.3,homeRoute:def.route,
       personality:pers,pers:PERSONALITIES[pers],
       memory:{events:[],faceSeen:{},lastSeen:null,sawBody:false},
       recognition:0,questionT:0,talkT:0,talkPartner:null,isolatedT:0,agendaPhase:0};
-    h.grp.position.set(n.x,0,n.z);
+    h.baseY=n.y; h.grp.position.set(n.x,n.y,n.z);
     npcs.push(n);
   }
 }
@@ -1400,20 +1409,26 @@ function npcByName(nm){return npcs.find(n=>n.name===nm);}
 function isGuard(n){return n.role==='guard';}
 
 /* -------- percepção: pode o NPC ver o ponto? -------- */
-function canSee(n,tx,tz,range,fovCos){
+function canSee(n,tx,tz,range,fovCos,ty){
   if(!n.alive)return false;
+  if(ty===undefined)ty=player.y||0;
+  if(!sameFloorY(n.y||0,ty)){
+    // exceção: varanda do 2º andar enxerga o quintal (e vice-versa)
+    const balcony=(n.y||0)>1.6&&n.z<-5&&tz<-6;
+    if(!balcony)return false;
+  }
   const d=dist2d(n.x,n.z,tx,tz); if(d>range)return false;
   const ang=Math.atan2(tx-n.x,tz-n.z);
   let diff=Math.abs(((ang-n.yaw)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
   if(Math.cos(diff)<fovCos&&d>1.2)return false;
-  return !segHitsWall(n.x,n.z,tx,tz);
+  return !segHitsWall(n.x,n.z,tx,tz,n.y||0);
 }
 function playerVisibility(){
   // multiplicador de visibilidade do jogador conforme postura/contexto
   let v=1;
   if(player.crouch)v*=0.45;
   if(player.carrying)v*=1.6;
-  const zn=zoneAt(player.x,player.z);
+  const zn=zoneAt(player.x,player.z,player.y);
   if(isTrespassing(zn))v*=1.9;
   if(zn.dark)v*=0.5; // luz apagada neste cômodo: metade da detecção
   if(player.hiddenIn)v=0;
@@ -1459,15 +1474,16 @@ function tracer(x1,y1,z1,x2,y2,z2){
   const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xff5040,transparent:true,opacity:0.9}));
   scene.add(line); fx.push({obj:line,t:0.09});
 }
-function hearNoise(x,z,radius){
+function hearNoise(x,z,radius,srcY){ if(srcY===undefined)srcY=player.y||0;
   if(radius>=9)Investigation.addEvidence('ruído',x,z,'');
   for(const n of npcs){ if(!n.alive||n.state==='combat')continue;
     const p=n.pers||PERSONALITIES.profissional; const d=dist2d(n.x,n.z,x,z);
-    const effR=radius*(isGuard(n)?p.investigate:(n.personality==='curioso'?1.15:0.55));
+    let effR=radius*(isGuard(n)?p.investigate:(n.personality==='curioso'?1.15:0.55));
+    const otherFloor=!sameFloorY(n.y||0,srcY); if(otherFloor)effR*=0.55; // barulho atravessa o piso abafado
     if(d>=effR)continue;
     if(n.personality==='medroso'&&!isGuard(n)){ n.state='panic'; n.panicT=1.6; n.fleeX=n.x+(n.x-x)*0.4+4; n.fleeZ=n.z+(n.z-z)*0.4+4; remember(n,'noise',x,z,'barulho'); continue; }
     if(n.personality==='indiferente'&&Math.random()<0.6)continue;
-    if(isGuard(n)){ if(n.state==='routine'||n.state==='suspicious'||n.state==='look'){ if(radius>=13||n.personality==='agressivo'){ n.state='investigate'; n.invX=x; n.invZ=z; n.invT=0; n.stateT=0; } else { n.state='look'; n.lookT=0.65+Math.random()*0.4; n.lookX=x; n.lookZ=z; n.pendingInv={x,z}; } if(n.suspicion<0.35)n.suspicion=0.35; remember(n,'noise',x,z,'ruído investigado'); } }
+    if(isGuard(n)){ if(n.state==='routine'||n.state==='suspicious'||n.state==='look'){ if(radius>=13||n.personality==='agressivo'){ n.state='investigate'; n.invX=otherFloor&&G.mission===4?4:x; n.invZ=otherFloor&&G.mission===4?((n.y||0)>1.6?5:10.5):z; n.invT=0; n.stateT=0; } else { n.state='look'; n.lookT=0.65+Math.random()*0.4; n.lookX=x; n.lookZ=z; n.pendingInv=otherFloor&&G.mission===4?{x:4,z:((n.y||0)>1.6?5:10.5)}:{x,z}; } if(n.suspicion<0.35)n.suspicion=0.35; remember(n,'noise',x,z,'ruído investigado'); } }
     else if(n.role!=='target'&&(n.state==='routine'||n.state==='talk')){ n.state='look'; n.lookT=2.2+Math.random()*1.4; n.lookX=x; n.lookZ=z; n.talkPartner=null; remember(n,'noise',x,z,'olhou para o barulho'); } // civil só olha — nunca persegue
   }
 }
@@ -1476,19 +1492,66 @@ function bodiesList(){ return npcs.filter(n=>!n.alive&&!n.hidden&&player.carryin
 /* ---------------- IA ---------------- */
 const TRANSIT_M1=[[0,6],[-8,0],[8,0],[-13.5,-6],[16,-6],[12.5,-6],[0,-14],[-14,-14],[0,-8],[0,10],[-20,0],[20,-2],[28,-4]];
 let TRANSIT=TRANSIT_M1;
+function segHitsWallNav(x1,z1,x2,z2,y){
+  // navegação: encolhe as pontas dos retângulos — diagonal até o centro de uma
+  // porta não pode "raspar" o canto da parede e fechar o grafo inteiro
+  for(const c of colliders){
+    if(c.vision===false)continue;
+    if(y!==undefined&&c.floor!==undefined&&!sameFloorY(c.floor*3.2,y))continue;
+    if(c.door)continue; // NPC abre a porta ao aproximar: porta é passável na navegação
+    const ix=(c.x2-c.x1>0.6)?0.24:0, iz=(c.z2-c.z1>0.6)?0.24:0;
+    const r={x1:c.x1+ix,z1:c.z1+iz,x2:c.x2-ix,z2:c.z2-iz};
+    if(r.x1>=r.x2||r.z1>=r.z2)continue;
+    if(segRect(x1,z1,x2,z2,r))return true;
+  } return false;
+}
+let navGraphCache={};
+function navGraph(floor){
+  const key=G.mission+':'+floor;
+  if(navGraphCache[key])return navGraphCache[key];
+  const pts=TRANSIT.filter(p=>(p[2]||0)===floor).map(p=>[p[0],p[1]]);
+  const adj=pts.map(()=>[]);
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+    if(!segHitsWallNav(pts[i][0],pts[i][1],pts[j][0],pts[j][1],floor*3.2)){ adj[i].push(j); adj[j].push(i); } }
+  return navGraphCache[key]={pts,adj};
+}
+function findPath(n,tx,tz){
+  // grafo de vãos/portas (TRANSIT do andar, adjacência em cache) + destino.
+  // Sem isto, NPC encurralado num canto de divisória nunca achava a porta.
+  const {pts,adj}=navGraph(n.def.floor||0);
+  const N=pts.length, prev=new Array(N).fill(-2), q=[];
+  for(let i=0;i<N;i++){ if(!segHitsWallNav(n.x,n.z,pts[i][0],pts[i][1],n.y||0)){ prev[i]=-1; q.push(i); } }
+  let destPrev=-2;
+  if(!segHitsWallNav(n.x,n.z,tx,tz,n.y||0))destPrev=-1;
+  while(q.length){ const i=q.shift();
+    if(destPrev===-2&&!segHitsWallNav(pts[i][0],pts[i][1],tx,tz,n.y||0))destPrev=i;
+    for(const j of adj[i]){ if(prev[j]===-2){ prev[j]=i; q.push(j); } } }
+  if(destPrev===-2)return null;
+  const path=[[tx,tz]]; let i=destPrev; while(i>=0){ path.unshift(pts[i]); i=prev[i]; }
+  return path;
+}
 function moveNPC(n,tx,tz,speed,dt){
   const ox=tx, oz=tz;
-  // se a reta até o destino cruza uma parede, desvia pelo vão/porta mais próximo
-  if(dist2d(n.x,n.z,tx,tz)>0.7&&segHitsWall(n.x,n.z,tx,tz)){
-    let bp=null,bd=1e9;
-    for(const p of TRANSIT){ if(segHitsWall(n.x,n.z,p[0],p[1]))continue;
-      const dd=dist2d(n.x,n.z,p[0],p[1])+dist2d(p[0],p[1],tx,tz); if(dd<bd){bd=dd;bp=p;} }
-    if(bp&&(bp[0]!==tx||bp[1]!==tz)){ tx=bp[0]; tz=bp[1]; }
-  }
+  const key=tx.toFixed(1)+','+tz.toFixed(1);
+  if(n.path&&n.path.length&&n.pathKey===key){
+    while(n.path.length>1&&dist2d(n.x,n.z,n.path[0][0],n.path[0][1])<0.55)n.path.shift();
+    tx=n.path[0][0]; tz=n.path[0][1];
+  } else if(dist2d(n.x,n.z,tx,tz)>0.7&&segHitsWall(n.x,n.z,tx,tz,n.y||0)){
+    n.path=findPath(n,tx,tz); n.pathKey=key;
+    if(n.path&&n.path.length){
+      while(n.path.length>1&&dist2d(n.x,n.z,n.path[0][0],n.path[0][1])<0.55)n.path.shift();
+      tx=n.path[0][0]; tz=n.path[0][1];
+    }
+  } else if(n.pathKey){ n.path=null; n.pathKey=null; }
   const dx=tx-n.x, dz=tz-n.z, d=Math.hypot(dx,dz);
   if(d<0.15)return dist2d(n.x,n.z,ox,oz)<0.6;
   const vx=dx/d*Math.min(speed*dt,d), vz=dz/d*Math.min(speed*dt,d);
-  const res=collideCircle(n.x+vx,n.z+vz,0.32); n.x=res[0]; n.z=res[1];
+  const px0=n.x,pz0=n.z;
+  const res=collideCircle(n.x+vx,n.z+vz,0.32,n.y||0); n.x=res[0]; n.z=res[1];
+  // preso num canto: limpa a rota e recalcula no próximo quadro
+  if(speed>0&&dist2d(px0,pz0,n.x,n.z)<speed*dt*0.25){ n.stuckT=(n.stuckT||0)+dt;
+    if(n.stuckT>1.2){ n.path=null; n.pathKey=null; n.stuckT=0; n.x+=(Math.random()-0.5)*0.3; n.z+=(Math.random()-0.5)*0.3; } }
+  else n.stuckT=0;
   n.yaw=angLerp(n.yaw,Math.atan2(dx,dz),dt*8);
   n.moving=true; return dist2d(n.x,n.z,ox,oz)<0.5;
 }
@@ -1510,7 +1573,7 @@ function updateNPC(n,dt){
       const sameJob=n.def.disguise===player.disguise;
       if((sameJob||n.def.enforcer===player.disguise)&&dp<6){ n.recognition=clamp((n.recognition||0)+dt*0.22*p0.recognize*(1+fam),0,1); if(n.recognition>0.88){ remember(n,'sawSuspicious',player.x,player.z,'colega não reconhecido'); intelPush(n.name+' ('+p0.label+') não reconheceu você como '+player.disguise+'.'); n.recognition=0.35; const gg=npcs.filter(x=>isGuard(x)&&x.alive).sort((a,b)=>dist2d(n.x,n.z,a.x,a.z)-dist2d(n.x,n.z,b.x,b.z))[0]; if(gg&&gg.state==='routine'){gg.state='investigate'; gg.invX=n.x; gg.invZ=n.z; gg.invT=0; gg.stateT=0; gg.witnessRef=n;} } }
       else n.recognition=clamp((n.recognition||0)-dt*0.15,0,1);
-      if((player.carrying||isTrespassing(zoneAt(player.x,player.z)))&&(!n.memory.lastSeen||G.time-n.memory.lastSeen.t>6))remember(n,'sawSuspicious',player.x,player.z,'comportamento suspeito');
+      if((player.carrying||isTrespassing(zoneAt(player.x,player.z,player.y)))&&(!n.memory.lastSeen||G.time-n.memory.lastSeen.t>6))remember(n,'sawSuspicious',player.x,player.z,'comportamento suspeito');
       if(G.weapon!=='garrote'&&dp<7.5&&player.disguise!=='guard'&&n.role!=='target'){
         n.state='panic'; n.panicT=2.4; n.needReport=true; n.knownBX=player.x; n.knownBZ=player.z;
         const away=Math.atan2(n.z-player.z,n.x-player.x); n.fleeX=n.x+Math.sin(away)*7; n.fleeZ=n.z+Math.cos(away)*7;
@@ -1525,7 +1588,7 @@ function updateNPC(n,dt){
     n.seenNow=seen;
     if(n.warnCooldown>0)n.warnCooldown-=dt;
     if(seen){
-      const zn=zoneAt(player.x,player.z);
+      const zn=zoneAt(player.x,player.z,player.y);
       const trespass=isTrespassing(zn);
       const weaponOut=G.weapon!=='garrote';
       // ÁREA VIP/RESTRITA: primeiro o guarda ABORDA e avisa (estilo Hitman) —
@@ -1592,7 +1655,7 @@ function updateNPC(n,dt){
       if(!isG||n.suspicion<0.18||n.stateT>4){ n.state='routine'; n.stateT=0; n.suspicion=Math.min(n.suspicion,0.3); }
       break; }
     case 'warn':{ // abordagem VIP/restrita: avisa, dá tempo, escolta pra fora
-      const znNow=zoneAt(player.x,player.z);
+      const znNow=zoneAt(player.x,player.z,player.y);
       const stillIn=isTrespassing(znNow)&&!player.hiddenIn;
       facePoint(n,player.x,player.z,dt);
       if(dp>3.0&&dp<16)moveNPC(n,player.x,player.z,n.speed*1.05,dt); // aproxima até conversar, sem colar
@@ -1674,7 +1737,7 @@ function updateNPC(n,dt){
   }
   // alvo foge se o alerta explodir
   if(n.role==='target'&&G.alert>=4&&n.state==='routine'&&MISSION_CFG[G.mission].fleeTargets)n.state='flee';
-  h.grp.position.x=n.x; h.grp.position.z=n.z; h.grp.rotation.y=n.yaw;
+  h.baseY=n.y||0; h.grp.position.x=n.x; h.grp.position.z=n.z; h.grp.rotation.y=n.yaw;
   animHuman(h,dt,n.moving,n.speed,false);
   // indicador
   const ind=h.ind;
@@ -1694,7 +1757,7 @@ function updateBodyScan(){
     if(!n.alive)continue;
     const isG=isGuard(n), isCiv=!isG&&n.role!=='target';
     for(const b of bodies){
-      if(dist2d(n.x,n.z,b.x,b.z)<(isG?10:8)&&canSee(n,b.x,b.z,10,0.2)){
+      if(dist2d(n.x,n.z,b.x,b.z)<(isG?10:8)&&canSee(n,b.x,b.z,10,0.2,b.y||0)){
         if(isG){ if(!b.found)onBodySeen(b,n); if(n.state==='routine'||n.state==='suspicious'){n.state='search'; n.knownX=b.x; n.knownZ=b.z; n.searchT=0;} }
         else if(isCiv&&!n.hasSeenBody){ n.hasSeenBody=true; setTimeout(()=>{n.hasSeenBody=false;},20000);
           if(!b.found)onBodySeen(b,n);
@@ -1725,14 +1788,14 @@ function guardShoot(n){
   const dp=dist2d(n.x,n.z,player.x,player.z);
   const hitP=guardHitChance(n,dp,n.aimT||0);
   if(Math.random()<hitP){
-    tracer(n.x,1.45,n.z,player.x,1.2,player.z);
+    tracer(n.x,(n.y||0)+1.45,n.z,player.x,player.y+1.2,player.z);
     const dmg=5+Math.random()*7; player.hp-=dmg; G.dmgFlash=0.85; G.shake=0.35;
     if(player.hp<=0){ player.hp=0; player.dead=true; failMission('SILENT foi eliminado','A segurança privada foi mais rápida. Da próxima vez, não seja visto.'); }
   } else {
     // erro visível: o traçante passa ao lado e bate na parede/chão perto do jogador
     const side=(Math.random()<0.5?-1:1)*(0.5+Math.random()*1.1);
     const px=player.x+Math.cos(n.yaw)*side, pz=player.z-Math.sin(n.yaw)*side;
-    tracer(n.x,1.45,n.z,px,0.4+Math.random()*1.4,pz);
+    tracer(n.x,(n.y||0)+1.45,n.z,px,player.y+0.4+Math.random()*1.4,pz);
     AudioSys.noiseBurst(0.06,0.12,3200); // estalo do tiro que passou perto
     G.shake=Math.max(G.shake,0.12);
   }
@@ -1750,12 +1813,13 @@ function updateCameras(dt){
     c.cone.visible=!off;
     if(off){ c.lamp.material.color.setHex(0x225522); continue; }
     if(player.hiddenIn)continue;
+    if(!sameFloorY(c.y||0,player.y||0))continue;
     const d=dist2d(c.x,c.z,player.x,player.z); if(d>13)continue;
     const ang=Math.atan2(player.x-c.x,player.z-c.z);
     let diff=Math.abs(((ang-c.yaw)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
     if(diff>0.62)continue;
-    if(segHitsWall(c.x,c.z,player.x,player.z))continue;
-    const zn=zoneAt(player.x,player.z);
+    if(segHitsWall(c.x,c.z,player.x,player.z,c.y||0))continue;
+    const zn=zoneAt(player.x,player.z,player.y);
     if(isTrespassing(zn)||player.carrying||G.alert>=3){ seen=true; c.lamp.material.color.setHex(0xff8020); }
     else c.lamp.material.color.setHex(0xff3020);
   }
@@ -1800,6 +1864,15 @@ addEventListener('mousemove',e=>{
     G.camPitch=clamp(G.camPitch+e.movementY*0.0022*G.settings.sens,-0.85,1.15);
   }
 });
+function inPool4(x,z){ return G.mission===4&&x>=-14&&x<=-2&&z>=-24&&z<=-16; }
+function groundHeightAt(x,z,curY){
+  if(G.mission!==4)return 0;
+  if(x>=2.8&&x<=4.8&&z>=3.8&&z<=11.6) return clamp((11.6-z)/7.8,0,1)*3.2; // escada: rampa transitável
+  if(inPool4(x,z))return -0.35; // dentro da piscina
+  const upper=(x>=-16&&x<=16&&z>=-6&&z<=12)||(x>=-8&&x<=8&&z>=-9&&z<-6);
+  if(upper&&(curY||0)>1.5)return 3.2;
+  return 0;
+}
 function updatePlayer(dt){
   if(player.dead)return;
   updateAction(dt);
@@ -1807,7 +1880,7 @@ function updatePlayer(dt){
   if(player.dash){
     const d=player.dash; d.t+=dt; const p=easeOut(clamp(d.t/d.dur,0,1));
     player.x=lerp(d.fx,d.tx,p); player.z=lerp(d.fz,d.tz,p);
-    const res=collideCircle(player.x,player.z,0.34); player.x=res[0]; player.z=res[1];
+    const res=collideCircle(player.x,player.z,0.34,player.y); player.x=res[0]; player.z=res[1];
     if(d.t>=d.dur){ player.dash=null; if(d.onArrive)d.onArrive(); }
   }
   const acting=!!player.action||!!player.dash;
@@ -1820,6 +1893,7 @@ function updatePlayer(dt){
   player.crouch=!!(keys.ControlLeft||keys.ControlRight||keys.KeyC||touch.crouch);
   const run=(keys.ShiftLeft||keys.ShiftRight||touch.run||touch.stickRun)&&!player.crouch;
   let targetSpeed=player.crouch?1.5:(run?player.speedRun:player.speedWalk);
+  if(inPool4(player.x,player.z))targetSpeed*=0.45; // piscina: água até a cintura, lento e barulhento
   if(player.carrying)targetSpeed*=0.62;
   if(mag<=0.01)targetSpeed=0;
   player.curSpeed=lerp(player.curSpeed,targetSpeed,1-Math.pow(0.0001,dt)); // blend andar/correr/agachar sem tranco
@@ -1831,7 +1905,7 @@ function updatePlayer(dt){
     // mz>0 = frente (W / analógico para cima), mx>0 = direita (D / analógico para a direita)
     const dx=sin*mz - cos*mx;
     const dz=cos*mz + sin*mx;
-    const res=collideCircle(player.x+dx*speed*dt,player.z+dz*speed*dt,0.34);
+    const res=collideCircle(player.x+dx*speed*dt,player.z+dz*speed*dt,0.34,player.y);
     player.x=res[0]; player.z=res[1];
     player.yaw=angLerp(player.yaw,Math.atan2(dx,dz),dt*10);
     if(G.settings.followCam)G.camYaw=angLerp(G.camYaw,player.yaw,dt*0.7)%(Math.PI*2);
@@ -1840,7 +1914,9 @@ function updatePlayer(dt){
     if(player.stepT<=0){ player.stepT=0.38; AudioSys.step(run&&!player.crouch);
       if(run&&!player.crouch)hearNoise(player.x,player.z,7.5); }
   }
-  const h=player.h;
+  player.y=groundHeightAt(player.x,player.z,player.y);
+  if(inPool4(player.x,player.z)&&mag>0.01){ player.splashT=(player.splashT||0)-dt; if(player.splashT<=0){ player.splashT=0.9; AudioSys.noiseBurst(0.12,0.1,1100); hearNoise(player.x,player.z,6); } }
+  const h=player.h; h.baseY=player.y;
   h.grp.visible=!player.hiddenIn;
   h.grp.position.x=player.x; h.grp.position.z=player.z; h.grp.rotation.y=player.yaw;
   h.grp.scale.y=player.crouch?0.82:1;
@@ -1854,7 +1930,7 @@ function updatePlayer(dt){
   // corpo carregado sobe aos poucos até o ombro e acompanha com inércia
   if(player.carrying){ const b=player.carrying, cb=player.carryBlend;
     const tx=player.x-Math.sin(player.yaw)*0.12+Math.cos(player.yaw)*0.22, tz=player.z-Math.cos(player.yaw)*0.12-Math.sin(player.yaw)*0.22;
-    const ty=lerp(0.16,1.02,cb);
+    const ty=player.y+lerp(0.16,1.02,cb);
     b.h.grp.position.x=lerp(b.h.grp.position.x,tx,1-Math.pow(0.001,dt));
     b.h.grp.position.z=lerp(b.h.grp.position.z,tz,1-Math.pow(0.001,dt));
     b.h.grp.position.y=lerp(b.h.grp.position.y,ty,1-Math.pow(0.001,dt));
@@ -1863,7 +1939,7 @@ function updatePlayer(dt){
   if(!npcs.some(n=>n.alive&&isGuard(n)&&n.state==='combat'))player.hp=clamp(player.hp+dt*1.6,0,100);
   // extração (ponto definido por missão)
   const ex=MISSION_CFG[G.mission].extract;
-  if(G.targetDead&&dist2d(player.x,player.z,ex.x,ex.z)<ex.r){
+  if(G.targetDead&&sameFloorY(player.y,0)&&dist2d(player.x,player.z,ex.x,ex.z)<ex.r){
     G.extractTimer+=dt;
     if(G.extractTimer>0.3)$('prompt').style.display='block',$('promptKey').textContent='···',$('promptTxt').textContent=ex.label+' '+Math.ceil(2-G.extractTimer)+'s';
     if(G.extractTimer>=2)completeMission();
@@ -1871,6 +1947,7 @@ function updatePlayer(dt){
 }
 /* câmera terceira pessoa */
 function updateCamera(dt){
+  if(upperGroup)upperGroup.visible=G.mission!==4||player.y>1.2||G.mode==='menu';
   if(G.mode==='menu'||G.mode==='campaign'||G.mode==='briefing'||G.mode==='howto'||G.mode==='systems'){
     const t=performance.now()*0.00005;
     camera.position.set(Math.sin(t)*36,15,Math.cos(t)*36-4);
@@ -1883,14 +1960,14 @@ function updateCamera(dt){
   const fx=Math.sin(G.camYaw), fz=Math.cos(G.camYaw);
   let d=dist, cx=player.x-fx*Math.cos(G.camPitch)*d, cz=player.z-fz*Math.cos(G.camPitch)*d;
   if(player.aimBlend>0.02){ cx+=Math.cos(G.camYaw)*0.55*player.aimBlend; cz-=Math.sin(G.camYaw)*0.55*player.aimBlend; }
-  let cy=2.1+Math.sin(G.camPitch)*d;
-  for(let i=0;i<5;i++){ if(!segHitsWall(player.x,player.z,cx,cz))break; d*=0.7; cx=player.x-fx*Math.cos(G.camPitch)*d; cz=player.z-fz*Math.cos(G.camPitch)*d; cy=2.1+Math.sin(G.camPitch)*d; }
+  let cy=player.y+2.1+Math.sin(G.camPitch)*d;
+  for(let i=0;i<5;i++){ if(!segHitsWall(player.x,player.z,cx,cz,player.y))break; d*=0.7; cx=player.x-fx*Math.cos(G.camPitch)*d; cz=player.z-fz*Math.cos(G.camPitch)*d; cy=player.y+2.1+Math.sin(G.camPitch)*d; }
   G.shake=Math.max(0,G.shake-dt*1.8);
   const shx=(Math.random()-0.5)*G.shake*0.14, shy=(Math.random()-0.5)*G.shake*0.14;
-  camera.position.set(cx+shx,Math.max(cy,0.35)+shy,cz);
+  camera.position.set(cx+shx,Math.max(cy,player.y+0.35)+shy,cz);
   // pitch livre: camPitch baixo = câmera baixa olhando pra cima (mira sobe sem travar);
   // camPitch alto = câmera alta olhando pra baixo. O ponto de mira acompanha.
-  const lookY=clamp(1.55+(0.32-G.camPitch)*(1.1+player.aimBlend*1.3),0.15,4.4);
+  const lookY=player.y+clamp(1.55+(0.32-G.camPitch)*(1.1+player.aimBlend*1.3),0.15,4.4);
   camera.lookAt(player.x+fx*2.2,lookY,player.z+fz*2.2);
 }
 
@@ -1902,7 +1979,7 @@ function findPrompt(){
   if(G.targetDead&&dist2d(player.x,player.z,ex.x,ex.z)<ex.r)return null;
   // corpos
   let best=null,bd=2.1;
-  for(const n of npcs){ if(n.alive||n.hidden||player.carrying===n)continue;
+  for(const n of npcs){ if(n.alive||n.hidden||player.carrying===n||!sameFloorY(n.y||0,player.y))continue;
     const d=dist2d(player.x,player.z,n.x,n.z); if(d<bd){bd=d;best=n;} }
   if(best){
     if(player.carrying)return {key:'G',text:'Soltar corpo atual para pegar outro',act:doDrag};
@@ -1910,12 +1987,12 @@ function findPrompt(){
       act:()=>doInteractBody(best),alt:doDrag};
   }
   if(player.carrying){
-    for(const c of containers){ if(dist2d(player.x,player.z,c.x,c.z)<2.1)
+    for(const c of containers){ if(sameFloorY(c.y||0,player.y)&&dist2d(player.x,player.z,c.x,c.z)<2.1)
       return {key:'E',text:'Esconder corpo no '+c.label,act:()=>hideCarriedBody(c)}; }
     return {key:'G',text:'Soltar corpo',act:doDrag};
   }
   let bi=null;
-  for(const it of interactables){ if(it.done)continue;
+  for(const it of interactables){ if(it.done||!sameFloorY(it.y||0,player.y))continue;
     if(dist2d(player.x,player.z,it.x,it.z)<it.r){bi=it;break;} }
   if(bi)return {key:'E',text:bi.label(),act:()=>doInteractObj(bi)};
   return null;
@@ -1957,15 +2034,15 @@ function doDrag(){
   if(player.carrying){ startAction(0.7,'SOLTANDO O CORPO',()=>{
     const b=player.carrying; player.carrying=null;
     b.x=player.x+Math.sin(player.yaw)*0.8; b.z=player.z+Math.cos(player.yaw)*0.8;
-    b.h.grp.rotation.z=0; b.h.grp.position.set(b.x,0.16,b.z); AudioSys.thud(); },'carry'); return; }
+    b.y=player.y; b.h.baseY=player.y; b.h.grp.rotation.z=0; b.h.grp.position.set(b.x,player.y+0.16,b.z); AudioSys.thud(); },'carry'); return; }
   let best=null,bd=2.1;
-  for(const n of npcs){ if(n.alive||n.hidden)continue; const d=dist2d(player.x,player.z,n.x,n.z); if(d<bd){bd=d;best=n;} }
+  for(const n of npcs){ if(n.alive||n.hidden||!sameFloorY(n.y||0,player.y))continue; const d=dist2d(player.x,player.z,n.x,n.z); if(d<bd){bd=d;best=n;} }
   if(best){ startAction(0.8,'LEVANTANDO O CORPO',()=>{ player.carrying=best; AudioSys.thud(); },'carry'); }
 }
 /* morte de NPC: silent=true (garrote/veneno/armadilha) não gera detecção do jogador */
 function killNPC(n,cause){
   if(!n.alive)return;
-  n.alive=false; n.x=n.h.grp.position.x; n.z=n.h.grp.position.z; setDowned(n.h);
+  n.alive=false; n.x=n.h.grp.position.x; n.z=n.h.grp.position.z; n.h.baseY=n.y||0; setDowned(n.h);
   n.h.grp.position.x=n.x; n.h.grp.position.z=n.z;
   if(n.role==='target'){
     G.targetsDead[n.name]=true; AudioSys.success(); updateObjectives();
@@ -1978,7 +2055,7 @@ function killNPC(n,cause){
 function doTakedown(){
   if(player.hiddenIn||player.carrying||player.dash||player.action)return;
   let best=null,bd=2.0;
-  for(const n of npcs){ if(!n.alive)continue; const d=dist2d(player.x,player.z,n.x,n.z); if(d<bd){bd=d;best=n;} }
+  for(const n of npcs){ if(!n.alive||!sameFloorY(n.y||0,player.y))continue; const d=dist2d(player.x,player.z,n.x,n.z); if(d<bd){bd=d;best=n;} }
   if(!best)return;
   if(isGuard(best)&&best.state==='combat'){ toast('TARDE DEMAIS','Ele está em combate — quebre a linha de visão primeiro.'); return; }
   // investida animada do garrote: SILENT desliza até as costas da vítima (sem teleporte)
@@ -2022,16 +2099,16 @@ function shootWeapon(){
   const hitR=document.body.classList.contains('touch')?1.2:0.85; // no toque, mira assistida: tolerância maior compensa a falta do mouse
   // câmera no caminho? (ângulo + distância + linha de visão)
   let bestT=range, bestNpc=null, bestCam=null;
-  for(const n of npcs){ if(!n.alive)continue;
+  for(const n of npcs){ if(!n.alive||!sameFloorY(n.y||0,player.y))continue;
     const vx=n.x-player.x, vz=n.z-player.z; const t=vx*dx+vz*dz; if(t<0.5||t>bestT)continue;
     const px=player.x+dx*t, pz=player.z+dz*t;
-    if(dist2d(px,pz,n.x,n.z)<hitR&&!segHitsWall(player.x,player.z,n.x,n.z)){ bestT=t; bestNpc=n; bestCam=null; } }
-  for(const c of camerasSec){ if(c.dead)continue;
+    if(dist2d(px,pz,n.x,n.z)<hitR&&!segHitsWall(player.x,player.z,n.x,n.z,player.y)){ bestT=t; bestNpc=n; bestCam=null; } }
+  for(const c of camerasSec){ if(c.dead||!sameFloorY(c.y||0,player.y))continue;
     const vx=c.x-player.x, vz=c.z-player.z; const t=vx*dx+vz*dz; if(t<0.5||t>bestT)continue;
     const px=player.x+dx*t, pz=player.z+dz*t;
-    if(dist2d(px,pz,c.x,c.z)<1.0&&!segHitsWall(player.x,player.z,c.x,c.z)){ bestT=t; bestCam=c; bestNpc=null; } }
+    if(dist2d(px,pz,c.x,c.z)<1.0&&!segHitsWall(player.x,player.z,c.x,c.z,player.y)){ bestT=t; bestCam=c; bestNpc=null; } }
   const ex=player.x+dx*bestT, ez=player.z+dz*bestT;
-  tracer(player.x,1.35,player.z,ex,1.3,ez);
+  tracer(player.x,player.y+1.35,player.z,ex,player.y+1.3,ez);
   G.shake=Math.max(G.shake,silent?0.08:0.3);
   if(bestCam){ bestCam.dead=true; bestCam.cone.visible=false; AudioSys.noiseBurst(0.2,0.25,2400);
     toast('CÂMERA DESTRUÍDA',bestCam.name+' fora do ar.'); raiseAlert(Math.max(G.alert,2),'Uma câmera foi destruída'); }
@@ -2053,7 +2130,7 @@ function throwBottle(){
   G.bottles--;
   const lx=player.x+Math.sin(player.yaw)*7, lz=player.z+Math.cos(player.yaw)*7;
   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,0.34,8),new THREE.MeshStandardMaterial({color:0x2e5a34,roughness:0.2}));
-  m.position.set(lx,0.17,lz); scene.add(m); fx.push({obj:m,t:8});
+  m.position.set(lx,player.y+0.17,lz); scene.add(m); fx.push({obj:m,t:8}); if(typeof dogDistract==='function')dogDistract(lx,lz);
   AudioSys.noiseBurst(0.14,0.3,2600); hearNoise(lx,lz,13);
   toast('GARRAFA QUEBRADA','Guardas próximos vão investigar o barulho.');
   updateGearHUD();
@@ -2067,7 +2144,7 @@ function throwCoin(){
   if(G.coins<=0){ toast('SEM MOEDAS','Você usou todas as moedas de distração.'); return; }
   G.coins--;
   const lx=player.x+Math.sin(player.yaw)*6, lz=player.z+Math.cos(player.yaw)*6;
-  const m=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),MAT.gold); m.position.set(lx,0.12,lz); scene.add(m);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),MAT.gold); m.position.set(lx,player.y+0.12,lz); scene.add(m); if(typeof dogDistract==='function')dogDistract(lx,lz);
   fx.push({obj:m,t:6}); AudioSys.coin(); hearNoise(lx,lz,11);
   updateGearHUD();
 }
@@ -2078,8 +2155,8 @@ function throwCoin(){
 function updateDoors(dt){
   for(const d of doors){
     let near=false;
-    if(Math.abs(player.x-d.cx)<1.9&&Math.abs(player.z-d.cz)<1.9&&!d.locked)near=true; // porta trancada não abre para o jogador
-    if(!near)for(const n of npcs){ if(n.alive&&Math.abs(n.x-d.cx)<1.7&&Math.abs(n.z-d.cz)<1.7){near=true;break;} }
+    if(Math.abs(player.x-d.cx)<1.9&&Math.abs(player.z-d.cz)<1.9&&sameFloorY(d.col.floor!==undefined?d.col.floor*3.2:0,player.y)&&!d.locked)near=true; // porta trancada não abre para o jogador
+    if(!near)for(const n of npcs){ if(n.alive&&sameFloorY(n.y||0,d.col.floor!==undefined?d.col.floor*3.2:0)&&Math.abs(n.x-d.cx)<1.7&&Math.abs(n.z-d.cz)<1.7){near=true;break;} }
     const target=(d.open||near)?-1.65:0;
     const prev=d.angle; d.angle=lerp(d.angle,target,dt*7);
     if(Math.abs(prev-d.angle)>0.002&&Math.abs(d.angle-target)<0.05&&near)AudioSys.door();
@@ -2119,7 +2196,7 @@ function updateHUD(){
   $('alertBar').style.background=G.alert>=4?'var(--red)':'var(--amber)';
   $('detectBar').style.width=(G.spotted*100)+'%';
   $('detectBar').style.background=G.spotted>0.75?'var(--red)':(G.spotted>0.35?'var(--amber)':'#fff');
-  const zn=zoneAt(player.x,player.z);
+  const zn=zoneAt(player.x,player.z,player.y);
   const trespass=isTrespassing(zn)&&!player.hiddenIn;
   $('zoneWarn').style.display=trespass?'block':'none';
   $('zoneWarn').textContent=(zn.card?'ÁREA VIP':'ÁREA RESTRITA')+' — '+zn.name.toUpperCase();
@@ -2178,8 +2255,8 @@ function updateHint(zn,trespass){
 function updateObjectives(){
   const cfg=MISSION_CFG[G.mission];
   let html=cfg.targetNames.map(nm=>'<li class="'+(G.targetsDead[nm]?'done':'')+'">Eliminar '+nm+'</li>').join('');
-  html+='<li class="'+(G.docTaken?'done':'')+'">'+(G.mission===1?'(Opcional) Recuperar o documento do informante — sala de segurança':(G.mission===2?'(Opcional) Abrir o cofre do escritório — cartão VIP e lista de hóspedes':'(Opcional) Abrir o cofre da segurança privada — passe VIP e lista de investidores'))+'</li>';
-  html+='<li class="'+(G.targetDead?'':'')+'">'+(G.mission===1?'Fugir pelo portão do jardim':(G.mission===2?'Fugir pelo carro no estacionamento':'Fugir pela limusine no salão oeste'))+'</li>';
+  html+='<li class="'+(G.docTaken?'done':'')+'">'+(G.mission===1?'(Opcional) Recuperar o documento do informante — sala de segurança':(G.mission===2?'(Opcional) Abrir o cofre do escritório — cartão VIP e lista de hóspedes':(G.mission===4?'(Opcional) Pegar os documentos no cofre do escritório':'(Opcional) Abrir o cofre da segurança privada — passe VIP e lista de investidores')))+'</li>';
+  html+='<li class="'+(G.targetDead?'':'')+'">'+(G.mission===1?'Fugir pelo portão do jardim':(G.mission===2?'Fugir pelo carro no estacionamento':(G.mission===4?'Fugir pelo portão dos fundos':'Fugir pela limusine no salão oeste')))+'</li>';
   html+='<li>Evite detecções: '+G.detections+' · Corpos encontrados: '+G.bodiesFound+' · Acidentes: '+G.accidents+'</li>';
   if(intelLinesArr.length)html+='<li style="color:var(--ink-dim)">Intel recente: '+intelLinesArr[0]+'</li>';
   $('objList').innerHTML=html;
@@ -2189,13 +2266,13 @@ const mm=$('minimap').getContext('2d');
 function drawMinimap(){
   const W=176,H=132, B=WORLD_BOUNDS, sx=v=>(v-B.x1)/(B.x2-B.x1)*W, sz=v=>(v-B.z1)/(B.z2-B.z1)*H;
   mm.clearRect(0,0,W,H); mm.fillStyle='#0b0e12'; mm.fillRect(0,0,W,H);
-  for(const zn of ZONES){ mm.fillStyle=zn.allow.length>=5?'rgba(120,140,90,0.20)':'rgba(214,69,65,0.16)';
+  for(const zn of ZONES){ if(zn.floor!==undefined&&zn.floor!==floorOfY(player.y))continue; mm.fillStyle=zn.allow.length>=5?'rgba(120,140,90,0.20)':'rgba(214,69,65,0.16)';
     mm.fillRect(sx(zn.x1),sz(zn.z1),sx(zn.x2)-sx(zn.x1),sz(zn.z2)-sz(zn.z1)); }
   mm.fillStyle='rgba(230,225,210,0.5)';
-  for(const c of colliders){ if(c.x2-c.x1<8&&c.z2-c.z1<8)mm.fillRect(sx(c.x1),sz(c.z1),Math.max(1,sx(c.x2)-sx(c.x1)),Math.max(1,sz(c.z2)-sz(c.z1))); }
+  for(const c of colliders){ if(c.floor!==undefined&&c.floor!==floorOfY(player.y))continue; if(c.x2-c.x1<8&&c.z2-c.z1<8)mm.fillRect(sx(c.x1),sz(c.z1),Math.max(1,sx(c.x2)-sx(c.x1)),Math.max(1,sz(c.z2)-sz(c.z1))); }
   const ex=MISSION_CFG[G.mission].extract;
   mm.fillStyle='#3f7d4e'; mm.beginPath(); mm.arc(sx(ex.x),sz(ex.z),4.5,0,6.29); mm.fill();
-  for(const c of containers){ mm.fillStyle='#c9a86a'; mm.fillRect(sx(c.x)-2,sz(c.z)-2,4,4); }
+  for(const c of containers){ if(floorOfY(c.y||0)!==floorOfY(player.y))continue; mm.fillStyle='#c9a86a'; mm.fillRect(sx(c.x)-2,sz(c.z)-2,4,4); }
   // câmeras: ponto + cone de visão (some quando destruída/desligada)
   for(const c of camerasSec){ if(c.dead)continue;
     mm.fillStyle=camerasActive()?'#ff5040':'#3f7d4e';
@@ -2205,9 +2282,10 @@ function drawMinimap(){
       mm.lineTo(sx(c.x)+Math.sin(a1)*15,sz(c.z)+Math.cos(a1)*11);
       mm.lineTo(sx(c.x)+Math.sin(a2)*15,sz(c.z)+Math.cos(a2)*11);
       mm.closePath(); mm.fill(); } }
-  for(const n of npcs){ if(n.hidden)continue;
+  for(const n of npcs){ if(n.hidden||floorOfY(n.y||0)!==floorOfY(player.y))continue;
     mm.fillStyle=!n.alive?'#444':(n.role==='target'?'#ffd34d':(isGuard(n)?'#ff5040':'#b9b4a6'));
     mm.beginPath(); mm.arc(sx(n.x),sz(n.z),n.role==='target'?3.4:2.2,0,6.29); mm.fill(); }
+  if(dog&&floorOfY(player.y)===0){ mm.fillStyle='#d9a441'; mm.beginPath(); mm.arc(sx(dog.x),sz(dog.z),2.4,0,6.29); mm.fill(); }
   mm.fillStyle='#fff'; mm.beginPath();
   mm.arc(sx(player.x),sz(player.z),3,0,6.29); mm.fill();
   mm.strokeStyle='#fff'; mm.beginPath(); mm.moveTo(sx(player.x),sz(player.z));
@@ -2217,18 +2295,18 @@ function drawMinimap(){
 /* ---------------- ARMADILHAS / OPORTUNIDADES ---------------- */
 const traps=[];        // {t, fn} eventos com atraso (gás, veneno…)
 const poisonSpots=[];  // {x,z,targetName,poisoned,triggered}
-let chandMesh=null, chandX=0, chandZ=0, chandState='up';
+let chandMesh=null, chandX=0, chandZ=0, chandState='up', chandFloorY=0;
 function dropChandelier(){
   if(!chandMesh||chandState!=='up')return;
   chandState='falling'; AudioSys.noiseBurst(0.3,0.25,500);
   toast('O LUSTRE ESTÁ CAINDO','Quem estiver embaixo não vai se levantar.');
 }
-function explode(x,z,radius,msg){
+function explode(x,z,radius,msg,srcY){ if(srcY===undefined)srcY=player.y||0;
   AudioSys.noiseBurst(0.6,0.5,150); AudioSys.blip(60,0.5,'sine',0.4,30);
   G.shake=1; hearNoise(x,z,26); raiseAlert(Math.max(G.alert,3),msg);
   let hit=false;
-  for(const n of npcs){ if(n.alive&&dist2d(n.x,n.z,x,z)<radius){ killNPC(n,'accident'); hit=true; } }
-  if(dist2d(player.x,player.z,x,z)<radius){ player.hp-=55; G.dmgFlash=1; if(player.hp<=0){ player.hp=0; player.dead=true; failMission('SILENT foi eliminado','A própria armadilha o pegou. Distância é parte do ofício.'); } }
+  for(const n of npcs){ if(n.alive&&sameFloorY(n.y||0,srcY)&&dist2d(n.x,n.z,x,z)<radius){ killNPC(n,'accident'); hit=true; } }
+  if(sameFloorY(player.y,srcY)&&dist2d(player.x,player.z,x,z)<radius){ player.hp-=55; G.dmgFlash=1; if(player.hp<=0){ player.hp=0; player.dead=true; failMission('SILENT foi eliminado','A própria armadilha o pegou. Distância é parte do ofício.'); } }
   toast('EXPLOSÃO',hit?msg+' — pareceu um acidente de cozinha.':msg+' — ninguém foi atingido.');
 }
 function updateOpportunities(dt){
@@ -2243,10 +2321,10 @@ function updateOpportunities(dt){
   }
   if(chandMesh&&chandState==='falling'){
     chandMesh.position.y-=dt*6.5;
-    if(chandMesh.position.y<=0.3){
-      chandMesh.position.y=0.3; chandState='down'; G.shake=0.7; AudioSys.thud(); AudioSys.noiseBurst(0.4,0.4,900);
+    if(chandMesh.position.y<=chandFloorY+0.3){
+      chandMesh.position.y=chandFloorY+0.3; chandState='down'; G.shake=0.7; AudioSys.thud(); AudioSys.noiseBurst(0.4,0.4,900);
       let killed=null;
-      for(const n of npcs){ if(n.alive&&dist2d(n.x,n.z,chandX,chandZ)<2.6){ killNPC(n,'accident'); if(n.role==='target')killed=n; } }
+      for(const n of npcs){ if(n.alive&&sameFloorY(n.y||0,chandFloorY)&&dist2d(n.x,n.z,chandX,chandZ)<2.6){ killNPC(n,'accident'); if(n.role==='target')killed=n; } }
       for(const w of witnessCheck(chandX,chandZ,12)){ if(w.alive&&w.state==='routine'){ w.state='panic'; w.panicT=3; w.needReport=true; w.knownBX=chandX; w.knownBZ=chandZ;
         const away=Math.atan2(w.z-chandZ,w.x-chandX); w.fleeX=w.x+Math.sin(away)*6; w.fleeZ=w.z+Math.cos(away)*6; } }
       raiseAlert(Math.max(G.alert,2),'Um lustre desabou');
@@ -2274,7 +2352,13 @@ const MISSION_CFG={
    extractHint:'Vá à limusine no salão oeste e mantenha a posição por 2s.',
    startToast:'MISSÃO 03 — RED CARPET',
    objTitle:'Eliminar Saldanha e Camille Moreau',objSub:'Você está: %ZONE%. Saldanha circula pela área VIP; Camille, pelos camarins e bastidores.',
-   objTitleDone:'Fugir pela limusine',objSubDone:'Vá à limusine no salão oeste e mantenha a posição por 2s.'}
+   objTitleDone:'Fugir pela limusine',objSubDone:'Vá à limusine no salão oeste e mantenha a posição por 2s.'},
+ 4:{targetNames:['Eduardo Salles'],spawn:[0,26],spawnYaw:Math.PI,fleeTargets:false,
+   extract:{x:6,z:-28.6,r:2.7,label:'Saindo pelo portão dos fundos…'},
+   extractHint:'Saia pelo portão dos fundos do quintal.',
+   startToast:'MISSÃO 04 — THE PRIVATE PARTY',
+   objTitle:'Eliminar Eduardo Salles',objSub:'Você está: %ZONE%. Eduardo circula entre sala, churrasco, piscina e escritório.',
+   objTitleDone:'Fugir pelo portão dos fundos',objSubDone:'Vá ao portão dos fundos do quintal e mantenha a posição por 2s.'}
 };
 const BRIEFS={
  1:{kicker:'Briefing · Missão 01',title:'The Invitation',
@@ -2291,7 +2375,12 @@ const BRIEFS={
    body:'<p>Semana de moda. Sob os flashes da passarela, o Diretório lava dinheiro em alta-costura — e dois dos seus investidores vieram brindar pessoalmente. <strong>Vicente Saldanha</strong>, o banqueiro que financia as operações na Europa, não sai da área VIP sem dois guarda-costas. <strong>Camille Moreau</strong>, a herdeira que compra coleções inteiras para esconder transferências, vive entre os camarins e os bastidores.</p><p>Você entra pelo tapete vermelho como convidado. Modelos cruzam a passarela e os camarins sem pedir licença; funcionários de evento abrem qualquer porta dos bastidores; garçons servem a área VIP. Mas a figurinista conhece cada modelo pelo nome, a diretora do evento conhece cada funcionário, e o comandante da segurança privada conhece cada guarda. Helena Vaz, a informante da Missão 01, hoje dirige este evento — e está mais desconfiada do que nunca.</p><p>A área VIP pede o passe dourado: ele está no cofre da segurança privada, com cópia na produção. Quando os dois caírem, a limusine espera no salão oeste. Sorria para as câmeras — só não apareça nelas.</p>',
    objectives:['Eliminar Vicente Saldanha (área VIP / passarela).','Eliminar Camille Moreau (camarins / bastidores).','(Opcional) Abrir o cofre da segurança privada: passe VIP + lista de investidores do Diretório.','(Oportunidade) Envenenar o champanhe de Saldanha no bar VIP ou a bebida de Camille nos camarins; o lustre da passarela e o gás do catering também "acontecem".','Fugir pela limusine no salão oeste após as eliminações.'],
    targetName:'Vicente Saldanha · Camille Moreau',targetDesc:'Saldanha: banqueiro do Diretório, brinda na área VIP e assiste ao desfile da primeira fila, sempre com dois guarda-costas — exceto quando brinda sozinho no bar. Camille: investidora e colecionadora, retoca a maquiagem sozinha nos camarins entre uma entrada e outra. Os dois mortos, o dinheiro da alta-costura seca.',
-   intel:['±55 pessoas: 12 seguranças privados, 8 modelos, produção, catering e a alta sociedade — mais gente, mais olhos e mais memória que no hotel.','Área VIP exige disfarce válido + passe dourado (cofre da segurança privada ou passe reserva na produção). Camarins e bastidores: só modelos, funcionários, gerência e segurança.','Oito câmeras: salão, passarela (2), área VIP, camarins, catering, segurança e produção. O terminal na sala de segurança as desliga; o painel da produção corta a energia do setor.','Atrás de um painel nos bastidores da segurança há uma sala que não consta na planta da gala.','Disfarces do evento: modelo, funcionário do evento, garçom, segurança, gerente — além dos que você já conhece.']}
+   intel:['±55 pessoas: 12 seguranças privados, 8 modelos, produção, catering e a alta sociedade — mais gente, mais olhos e mais memória que no hotel.','Área VIP exige disfarce válido + passe dourado (cofre da segurança privada ou passe reserva na produção). Camarins e bastidores: só modelos, funcionários, gerência e segurança.','Oito câmeras: salão, passarela (2), área VIP, camarins, catering, segurança e produção. O terminal na sala de segurança as desliga; o painel da produção corta a energia do setor.','Atrás de um painel nos bastidores da segurança há uma sala que não consta na planta da gala.','Disfarces do evento: modelo, funcionário do evento, garçom, segurança, gerente — além dos que você já conhece.']},
+ 4:{kicker:'Briefing · Missão 04',title:'The Private Party',
+   body:'<p>Boa noite, SILENT. A família Salles recebe uma festa privada na própria casa — dois andares, piscina, churrasco, dezenas de convidados e um convidado de honra: <strong>Eduardo Salles</strong>, o financiador que mantém o Diretório de pé depois das perdas no hotel e na gala. Ele circula pela sala, brinda no churrasco, conversa na piscina e, a cada volta, se tranca sozinho no escritório para um telefonema.</p><p>Você começa na rua, como qualquer convidado atrasado. A casa tem muitas portas: portão principal, garagem, entrada de serviço lateral, janelas da sala e da sala de jantar, e um portão dos fundos que a segurança esquece de vigiar. O segundo andar é da família — quartos, suíte, varanda sobre o quintal e um depósito onde a segurança particular guarda o terminal das câmeras e um uniforme reserva.</p><p>Cuidado com o Rex, o cachorro da casa: ele late para quem corre, se agacha ou carrega algo estranho no quintal, e o latido chama a segurança. Comida no pote — ou uma moeda bem jogada — compra o silêncio dele. Quando Eduardo cair, saia pelo portão dos fundos. Não acorde a vizinhança.</p>',
+   objectives:['Eliminar Eduardo Salles.','(Opcional) Pegar os documentos no cofre do escritório.','(Oportunidade) Envenenar a bebida dele no churrasco, abrir o gás da churrasqueira, soltar o lustre da sala — ou pegá-lo sozinho no escritório.','Fugir pelo portão dos fundos após a eliminação.'],
+   targetName:'Eduardo Salles',targetDesc:'Financiador do Diretório, 58 anos, amigo da família anfitriã. Rotina da noite: sala de estar, sala de jantar, churrasco, piscina e telefonema sozinho no escritório. Um segurança particular não sai do lado dele — exceto quando a festa o distrai.',
+   intel:['±45 pessoas: 20 convidados no quintal, 10 na casa, 4 moradores, 4 funcionários, 5 seguranças + o particular do alvo — e o cachorro.','Dois andares de verdade: escada no hall, quartos e suíte restritos (governanta e segurança circulam), varanda sobre o quintal.','Sete câmeras: portões, garagem, quintal, sala, cozinha e corredor superior. O terminal fica no depósito do 2º andar; o painel elétrico, na lavanderia.','Chave-mestra na bancada da garagem. Uniformes: mecânico (garagem), garçom (lavanderia), chef (cozinha), governanta (banheiro) e segurança (depósito).','A piscina é lenta e barulhenta de atravessar. O portão dos fundos é entrada e saída — se você chegar até ele.']}
 };
 
 /* ---------------- MISSÃO 02: HOTEL MERIDIAN ---------------- */
@@ -2717,6 +2806,403 @@ function buildMission3Extras(safeMesh){
   add(-10,-11.5,2.0,'Manequim dourado dos bastidores',it=>{ it.done=true; G.bonusItem=true; AudioSys.coin(); toast('BRILHO FALSO, PREÇO REAL','Um manequim folheado a ouro de uma coleção esquecida. O cliente paga extra. (+bônus)'); });
 }
 
+
+/* ---------------- MISSÃO 04: THE PRIVATE PARTY ----------------
+   Residência de dois andares com festa privada. Andar superior real (y=3.2):
+   colliders/zonas/portas/NPCs têm piso; a escada é uma rampa transitável e
+   as rotas de NPC ficam no próprio andar. O interior do 2º andar some para
+   quem está no térreo (câmera dollhouse), a fachada/varanda ficam visíveis. */
+const ZONES_M4=[
+ {id:'suite',name:'Suíte principal',floor:1,x1:-16,z1:-6,x2:-6,z2:4,allow:['maid','guard']},
+ {id:'bedroomCasal',name:'Quarto de casal',floor:1,x1:-16,z1:4,x2:-6,z2:12,allow:['maid','guard']},
+ {id:'bedroom2',name:'Quarto da Júlia',floor:1,x1:5,z1:-6,x2:16,z2:4,allow:['maid','guard']},
+ {id:'bedroom3',name:'Quarto do Rafael',floor:1,x1:5,z1:4,x2:16,z2:12,allow:['maid','guard']},
+ {id:'bathroom',name:'Banheiro social',floor:1,x1:2,z1:-6,x2:5,z2:-1,allow:['maid','guard','suit']},
+ {id:'office2',name:'Escritório privado',floor:1,x1:-6,z1:-6,x2:-2,z2:-1,allow:['maid','guard','manager']},
+ {id:'deposit',name:'Depósito',floor:1,x1:11,z1:8,x2:16,z2:12,allow:['guard']},
+ {id:'balcony',name:'Varanda',floor:1,x1:-8,z1:-9,x2:8,z2:-6,allow:['suit','maid','guard','manager']},
+ {id:'upstairs',name:'Corredor superior',floor:1,x1:-16,z1:-6,x2:16,z2:12,allow:['maid','guard','manager']},
+ {id:'office',name:'Escritório',floor:0,x1:-16,z1:4,x2:-6,z2:12,allow:['guard','manager']},
+ {id:'laundry',name:'Lavanderia',floor:0,x1:-16,z1:-6,x2:-11,z2:0,allow:['waiter','maid','mechanic','guard']},
+ {id:'kitchen',name:'Cozinha',floor:0,x1:5,z1:-6,x2:16,z2:4,allow:['chef','waiter','maid','guard']},
+ {id:'garage',name:'Garagem',floor:0,x1:-24,z1:2,x2:-16,z2:12,allow:['mechanic','guard','maid','waiter']},
+ {id:'dining',name:'Sala de jantar',floor:0,x1:5,z1:4,x2:16,z2:12,allow:['suit','waiter','chef','guard','maid','manager']},
+ {id:'living',name:'Sala de estar',floor:0,x1:-16,z1:-6,x2:-6,z2:4,allow:['suit','waiter','chef','guard','maid','manager']},
+ {id:'lavabo',name:'Lavabo',floor:0,x1:-6,z1:8,x2:-2,z2:12,allow:['suit','waiter','chef','guard','maid','manager']},
+ {id:'hall',name:'Hall de entrada',floor:0,x1:-6,z1:-6,x2:5,z2:12,allow:['suit','waiter','chef','guard','maid','manager','mechanic']},
+ {id:'backyard',name:'Quintal da festa',floor:0,x1:-24,z1:-30,x2:24,z2:-6,allow:['suit','waiter','chef','guard','maid','manager','mechanic']},
+ {id:'frontyard',name:'Jardim frontal',floor:0,x1:-24,z1:12,x2:24,z2:18,allow:['suit','waiter','guard','maid','manager','mechanic']},
+ {id:'street',name:'Rua residencial',floor:0,x1:-46,z1:-32,x2:46,z2:30,allow:['suit','waiter','chef','guard','maid','manager','mechanic','bellboy','staff','model']}
+];
+const TRANSIT_M4=[[0,18,0],[0,12,0],[-6,0,0],[-6,6.5,0],[5,0,0],[0,4,0],[-11,4,0],[10,4,0],[0,-6,0],[10,-6,0],[-16,8,0],[-13.5,0,0],[-2,10,0],[24,0,0],[6,-30,0],[-20,7,0],[4,10.5,0],
+ [-11,1.5,0],[0,8,0],[0,0,0],[10,5.6,0],[8,1,0],[-11,6.2,0],[-13.5,-3,0],[0,-12,0],[13,-16.2,0],[-18,-12,0],[18,-12,0],[0,15,0],[-20,8,0],[20,4,0],
+ [-6,0,1],[-6,8,1],[5,0,1],[5,8,1],[-11,4,1],[10,4,1],[0,-6,1],[-2,-3,1],[2,-3,1],[0,-1,1],[4,5,1],[11,10,1],
+ [-8,-1,1],[-8,8,1],[7.5,-1,1],[10,5.8,1],[0,6,1],[0,1,1],[0,-7.5,1],[13.5,10,1]];
+const NPC_DEFS4=(()=>{
+  const defs=[
+   {name:'Eduardo Salles',role:'target',disguise:'suit',shirt:0x2c2118,pants:0x141416,hat:'hair',hair:0x8a8578,speed:1.2,wait:7,
+    route:[[-9.5,1.5],[10,5.6],[0,8],[13,-16.2],[2,-12.5],[-11,6.2],[-11,6.2],[-9.5,1.5]]},
+   {name:'Rogério Paz',role:'guard',disguise:'guard',shirt:0x16263f,hat:'cap',speed:1.75,follow:'Eduardo Salles',off:[-1.5,1.2]},
+   {name:'Capitã Lívia',role:'guard',disguise:'guard',shirt:0x16263f,hat:'cap',speed:1.5,enforcer:'guard',route:[[0,9.2],[-9.5,1],[0,-3],[10,5.6],[0,9.2]],wait:3},
+   {name:'Caio Ferraz',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-4,16],[4,16],[4,21],[-4,21],[-4,16]],wait:2},
+   {name:'Nina Sales',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-18,-12],[0,-11],[18,-12],[18,-27],[6,-27],[-18,-27],[-18,-12]],wait:2},
+   {name:'Otto Braga',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[-20,5],[-20,10],[20,15],[20,0],[-20,5]],wait:3},
+   {name:'Vera Lins',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.45,floor:1,route:[[0,6],[-11,5.8],[0,1],[10,0],[0,6]],wait:4},
+   // moradores (família Salles)
+   {name:'Marta Salles',role:'resident',disguise:'manager',shirt:0x5c2440,hat:'hair',hair:0x3a2415,speed:1.25,enforcer:'suit',dress:true,route:[[-9.5,1],[10,5.6],[13,-16.2],[0,8],[-9.5,1]],wait:6},
+   {name:'Paulo Salles',role:'resident',disguise:'suit',shirt:0x243447,hat:'hair',hair:0x555048,speed:1.2,route:[[-11,6.2],[0,0],[8,-13],[-9.5,1],[-11,6.2]],wait:6},
+   {name:'Júlia Salles',role:'resident',disguise:'suit',shirt:0x7a4a8e,hat:'hair',hair:0x20140c,speed:1.25,floor:1,dress:true,route:[[-8,-1],[0,-7.5],[7.5,-1],[0,2],[-8,-1]],wait:6},
+   {name:'Rafael Salles',role:'resident',disguise:'suit',shirt:0x2e5a4a,hat:'hair',hair:0x14100c,speed:1.35,floor:1,route:[[10,5.8],[0,6],[7.5,-1],[0,1],[10,5.8]],wait:5},
+   // funcionários da festa
+   {name:'Chef Renata',role:'chef',disguise:'chef',shirt:0xf2f0ea,hat:'chef',speed:1.3,enforcer:'waiter',route:[[9,-3],[13,1],[8,2],[13,-4],[9,-3]],wait:4},
+   {name:'Garçom Ivo',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x1c1410,speed:1.65,route:[[8,1],[13,-16.2],[4,-12],[10,5.6],[8,1]],wait:3},
+   {name:'Garçonete Lia',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x6e1423,speed:1.65,dress:true,route:[[10,5.6],[-9.5,1.5],[0,8],[8,1],[10,5.6]],wait:3},
+   {name:'Governanta Dora',role:'maid',disguise:'maid',shirt:0x707a84,hat:'hair',hair:0x4a3421,speed:1.35,floor:1,route:[[-8,-2],[3.5,-3.5],[10,5.8],[0,6],[-8,-2]],wait:4}
+  ];
+  const yardPts=[[0,-12],[6,-20],[12,-12],[15,-23],[4,-27],[-18,-12],[-18,-27],[-3,-27],[20,-10],[-8,-12],[16,-27],[-20,-20]];
+  const yardNames=['Convidado Hugo','Convidada Bia','Convidado Enzo','Convidada Clara','Convidado Davi','Convidada Elisa','Convidado Fábio','Convidada Gabi','Convidado Heitor','Convidada Íris','Convidado João','Convidada Kaira','Convidado Leo','Convidada Maya','Convidado Nilo','Convidada Olga','Convidado Pedro','Convidada Rita','Convidado Saulo','Convidada Tina'];
+  const shirts=[0x2e3a2a,0x5c2440,0x243447,0x71563a,0x33262e,0x1f3a3a,0x40342a,0x4a1f2e,0x2c3a5a,0x5a3a1a];
+  yardNames.forEach((nm,i)=>{
+    const a=yardPts[i%yardPts.length], b=yardPts[(i+4)%yardPts.length], c=yardPts[(i+7)%yardPts.length];
+    defs.push({name:nm,role:'guest',disguise:'suit',shirt:shirts[i%shirts.length],hat:'hair',hair:[0x201812,0x5a3a1a,0x0e0e10,0x8a6a42][i%4],speed:1.1+(i%3)*0.12,wait:6+(i%4),dress:i%2===1,route:[a,b,c,a]});
+  });
+  const inPts=[[-9.5,1.5],[10,5.6],[0,8],[0,0],[-13,2],[12,5.6],[-8,1],[8,10]];
+  const inNames=['Convidado Ugo','Convidada Val','Convidado Wendel','Convidada Xênia','Convidado Yuri','Convidada Zara','Convidado Aldo','Convidada Bruna','Convidado Ciro','Convidada Dora'];
+  inNames.forEach((nm,i)=>{
+    const a=inPts[i%inPts.length], b=inPts[(i+3)%inPts.length], c=inPts[(i+5)%inPts.length];
+    defs.push({name:nm,role:'guest',disguise:'suit',shirt:shirts[(i+3)%shirts.length],hat:'hair',hair:[0x14100c,0x802020,0x3c2c1c,0x0a0a0c][i%4],speed:1.1+(i%3)*0.1,wait:7,dress:i%2===0,route:[a,b,c,a]});
+  });
+  return defs;
+})();
+function buildWorld4(){
+  curFloor=0; buildParent=null;
+  const M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0});
+  const wallExt=M(0xe6d9bd,0.9), wallIn=M(0xf0e7d2,0.92), wallUp=M(0xe9dfca,0.92);
+  const hWall=(z,x1,x2,gaps,mat,h)=>{ let cur=x1; const gs=(gaps||[]).slice().sort((a,b)=>a-b);
+    for(const g of gs){ if(g-0.9>cur)addWall((cur+g-0.9)/2,z,(g-0.9)-cur,0.4,mat,h); cur=g+0.9; }
+    if(cur<x2)addWall((cur+x2)/2,z,x2-cur,0.4,mat,h); };
+  const vWall=(x,z1,z2,gaps,mat,h)=>{ let cur=z1; const gs=(gaps||[]).slice().sort((a,b)=>a-b);
+    for(const g of gs){ if(g-0.9>cur)addWall(x,(cur+g-0.9)/2,0.4,(g-0.9)-cur,mat,h); cur=g+0.9; }
+    if(cur<z2)addWall(x,(cur+z2)/2,0.4,z2-cur,mat,h); };
+  const win=(x,z,vertical,parent,y)=>{ const g=new THREE.Group(); g.position.set(x,(y||0)+1.75,z); (parent||buildParent||worldGroup).add(g);
+    const fr=box(vertical?0.1:1.5,1.5,vertical?1.5:0.1,MAT.wood,0,0,0,g,false);
+    box(vertical?0.12:1.3,1.3,vertical?1.3:0.12,new THREE.MeshBasicMaterial({color:0xffd9a0}),0,0,0,g,false);
+    box(vertical?0.13:0.07,1.3,vertical?0.07:0.13,MAT.wood,0,0,0,g,false); return g; };
+  const table=(x,z,w,d,mat)=>{ addBlock(x,z,w||1.8,d||1.1,0.78,mat||MAT.wood); };
+  const sofa=(x,z,w,mat)=>{ addBlock(x,z,w,1,0.75,mat||MAT.red); box(w,0.55,0.25,mat||MAT.red,x,curFloor*3.2+0.95,z-0.42,null,false); };
+  const bed=(x,z,blanket)=>{ addBlock(x,z,2.1,3,0.62,M(0xe8e2d4,0.95)); box(2.14,0.16,1.9,M(blanket,0.95),x,curFloor*3.2+0.66,z+0.45,null,false);
+    box(0.75,0.18,0.5,M(0xffffff,0.95),x-0.5,curFloor*3.2+0.7,z-1.15,null,false); box(0.75,0.18,0.5,M(0xffffff,0.95),x+0.5,curFloor*3.2+0.7,z-1.15,null,false);
+    box(2.2,1.1,0.16,MAT.wood,x,curFloor*3.2+0.85,z-1.58,null,false); };
+  const car=(x,z,color)=>{ const g=new THREE.Group(); g.position.set(x,curFloor*3.2,z); worldGroup.add(g);
+    box(1.9,0.55,4.4,M(color,0.25,0.6),0,0.5,0,g); box(1.7,0.5,2.2,M(0x141a22,0.15,0.6),0,0.98,-0.2,g);
+    for(const wx of [-0.85,0.85])for(const wz of [-1.45,1.45]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.22,12),M(0x111111,0.9));
+      w.rotation.z=Math.PI/2; w.position.set(wx,0.34,wz); g.add(w); }
+    const c={x1:x-0.95,z1:z-2.2,x2:x+0.95,z2:z+2.2,floor:0}; colliders.push(c); return g; };
+  const tree=(x,z,s)=>{ box(0.35,2.4,0.35,MAT.wood,x,1.2,z); const sp=new THREE.Mesh(new THREE.SphereGeometry(1.8*(s||1),10,8),MAT.hedge);
+    sp.position.set(x,3.4,z); sp.castShadow=true; worldGroup.add(sp);
+    colliders.push({x1:x-0.4,z1:z-0.4,x2:x+0.4,z2:z+0.4,floor:0}); };
+  const lampPost=(x,z)=>{ addBlock(x,z,0.24,0.24,2.8,MAT.dark);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),new THREE.MeshBasicMaterial({color:0xffe3ae})); b.position.set(x,2.95,z); worldGroup.add(b);
+    const pl=new THREE.PointLight(0xffd9a0,0.5,11); pl.position.set(x,2.9,z); worldGroup.add(pl); };
+  const stringLights=(x1,z1,x2,z2)=>{ for(let i=0;i<=10;i++){ const t=i/10;
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.07,7,6),new THREE.MeshBasicMaterial({color:i%2?0xffd9a0:0xffb36b}));
+    b.position.set(x1+(x2-x1)*t,2.9-Math.sin(t*Math.PI)*0.35,z1+(z2-z1)*t); worldGroup.add(b); } };
+
+  /* ---------- RUA, CALÇADAS, VIZINHOS ---------- */
+  floorSlab(-46,19.6,46,30,0x3c4046,0.03);            // asfalto
+  floorSlab(-46,17.6,46,19.6,0x9a958a,0.05);          // calçada
+  for(let x=-44;x<=44;x+=6)box(2.6,0.03,0.28,M(0xf2d13c,0.8),x,0.06,24.8,null,false); // faixa da rua
+  floorSlab(-46,-32,46,18,0x47703a,0.015);            // gramado geral
+  floorSlab(-3.4,12,3.4,18,0xb9b2a4,0.06);            // caminho da entrada
+  floorSlab(-23.6,12,-16.4,19.6,0x8d939a,0.055);      // entrada da garagem
+  for(const sx of [-1,1]){ // casas vizinhas (fechadas, com cerca — cenário, não explorável)
+    const cx=sx*33;
+    addBlock(cx,8,11,12,4.6,sx<0?M(0xd8c8ae,0.9):M(0xc4d2dc,0.9));
+    const roof=box(12,0.35,13,M(0x6e3a2e,0.9),cx,5.1,8); roof.rotation.z=sx*0.16;
+    for(const wx of [-3.4,0,3.4])win(cx+wx,14.06,false,null,1.2);
+    addWall(cx,16.5,13,0.35,MAT.hedge,1.1); addWall(cx-sx*6.5,8,0.35,17,MAT.hedge,1.1);
+    tree(cx-sx*4,15.5,0.9); lampPost(cx-sx*7,18.6);
+  }
+  lampPost(-10,18.6); lampPost(10,18.6); lampPost(0,29);
+  /* ---------- CERCA DA PROPRIEDADE + PORTÕES ---------- */
+  const fence=M(0x4b545f,0.5,0.5);
+  hWall(18,-24,24,[0],fence,2.0); addDoor(0,18,false);            // portão principal
+  hWall(-30,-24,24,[6],fence,2.0); addDoor(6,-30,false);          // portão dos fundos (rota real)
+  vWall(24,-30,18,[0],fence,2.0); addDoor(24,0,true);             // portão lateral de serviço
+  vWall(-24,-30,12,[],fence,2.0);
+  // jardim frontal
+  for(const p of [[-10,15],[10,15],[-18,15.5],[18,15.5]])tree(p[0],p[1],0.85);
+  addBlock(-7,16.8,7,0.8,0.8,MAT.hedge); addBlock(7,16.8,7,0.8,0.8,MAT.hedge);
+  lampPost(-3.8,13); lampPost(3.8,13);
+  /* ---------- GARAGEM (2 carros) ---------- */
+  floorSlab(-24,2,-16,12,0x8d939a,0.05);
+  vWall(-24,2,12,[],wallExt); hWall(2,-24,-16,[],wallExt);
+  hWall(12,-24,-16,[-17.6],wallExt); addDoor(-17.6,12,false);     // porta de pedestre da garagem
+  // portão largo da garagem: interativo, sobe e libera a entrada de carro
+  const gDoorMesh=box(4.6,2.6,0.18,MAT.wallDark,-21,1.3,12);
+  const gCol={x1:-23.3,z1:11.8,x2:-18.7,z2:12.2,floor:0}; colliders.push(gCol);
+  const garageGate={open:false,mesh:gDoorMesh,col:gCol};
+  interactables.push({x:-21,z:11.2,y:0,r:2.4,label:()=>garageGate.open?'Fechar o portão da garagem':'Abrir o portão da garagem',
+    act:()=>{ garageGate.open=!garageGate.open; gDoorMesh.position.y=garageGate.open?3.4:1.3;
+      const i=colliders.indexOf(gCol); if(garageGate.open&&i>=0)colliders.splice(i,1); else if(!garageGate.open&&i<0)colliders.push(gCol);
+      AudioSys.door(); toast(garageGate.open?'GARAGEM ABERTA':'GARAGEM FECHADA',''); },dur:0.8});
+  car(-22.2,6.5,0x1d2f52); car(-18.4,6.5,0x7a1620);
+  addBlock(-23.2,10.8,1.4,1.6,1.05,MAT.wood); // bancada/ferramentas
+  addContainer(-23.2,3.2,'armário da garagem');
+  /* ---------- CASA — TÉRREO ---------- */
+  floorSlab(-16,-6,16,12,0xb9a888,0.05);
+  floorSlab(-16,-6,-6,4,0x9a7a5a,0.065);   // sala
+  floorSlab(5,-6,16,4,0xd9d4c8,0.065);     // cozinha
+  floorSlab(5,4,16,12,0xa89878,0.065);     // jantar
+  floorSlab(-16,4,-6,12,0x7a5a42,0.065);   // escritório
+  // paredes externas (vãos = portas de verdade)
+  hWall(12,-16,16,[0],wallExt); addDoor(0,12,false);              // entrada principal
+  hWall(-6,-16,16,[0,10],wallExt); addDoor(0,-6,false); addDoor(10,-6,false); // quintal + cozinha
+  vWall(-16,-6,12,[8],wallExt); addDoor(-16,8,true);              // garagem ↔ escritório/hall
+  vWall(16,-6,12,[0],wallExt); addDoor(16,0,true);                // entrada de serviço lateral
+  // divisórias
+  vWall(-6,-6,12,[0,6.5],wallIn); addDoor(-6,0,true); const officeDoor=addDoor(-6,6.5,true); officeDoor.locked=true;
+  vWall(5,-6,12,[0],wallIn); addDoor(5,0,true);
+  hWall(4,-16,16,[-11,0,10],wallIn); addDoor(-11,4,false); addDoor(10,4,false); // vão x=0: hall↔corredor aberto
+  vWall(-11,-6,0,[],wallIn); hWall(0,-16,-11,[-13.5],wallIn); addDoor(-13.5,0,false); // lavanderia
+  vWall(-2,8,12,[10],wallIn); addDoor(-2,10,true); hWall(8,-6,-2,[],wallIn);           // lavabo
+  // janelas acesas (festa à noite)
+  win(-11,12.22,false); win(10,12.22,false); win(-11,-6.22,false); win(13,-6.22,false);
+  win(16.22,8,true); win(16.22,-3,true); win(-13.5,-6.22,false);
+  // hall + escada
+  table(-4.2,10.8,1.8,0.8); addBlock(-5.2,4.6,1.2,2.0,1.9,MAT.wood);
+  addContainer(-5.2,11,'armário do hall');
+  for(let i=0;i<12;i++){ const zz=11.2-i*0.62, yy=0.14+i*0.26;
+    box(2.0,0.14,0.66,MAT.wood,3.8,yy,zz,null,false); }           // degraus da escada
+  const rail={x1:2.72,z1:4,x2:2.88,z2:9.2,floor:1,vision:false}; colliders.push(rail); // corrimão (2º andar)
+  box(0.08,0.08,5.4,MAT.gold,2.8,4.15,6.6,null,false);
+  // sala de estar + lustre (oportunidade)
+  sofa(-11,-4.6,4.4); sofa(-14.9,2.6,2.2,M(0x2e5a7a,0.92)); table(-11,-1.8,2.4,1.3);
+  addBlock(-15.2,3.2,1.2,1.2,1.15,MAT.dark); // lareira/TV
+  const chg=new THREE.Group(); chg.position.set(-11,2.7,0); worldGroup.add(chg);
+  box(0.16,0.8,0.16,MAT.gold,0,0.45,0,chg,false); box(1.5,0.16,1.5,MAT.gold,0,0,0,chg,false); box(0.5,0.3,0.5,MAT.gold,0,-0.2,0,chg,false);
+  chandMesh=chg; chandX=-11; chandZ=0; chandFloorY=0;
+  // escritório (documentos/computador do alvo)
+  table(-11,8,3.2,1.5); box(0.55,0.4,0.08,MAT.dark,-11,1.05,8,null,false);
+  addBlock(-15,11,1.8,1.4,1.7,MAT.wood); addBlock(-7.2,11,1.6,1.4,1.9,MAT.wood);
+  const safe4=addBlock(-15.2,5,1,0.8,1.1,MAT.dark); box(0.3,0.3,0.06,MAT.gold,-15.2,0.6,5.42,null,false);
+  interactables.push({x:-15.2,z:5.8,y:0,r:2.1,type:'safe',label:()=>'Pegar documentos do escritório'});
+  addContainer(-7.2,5,'armário do escritório');
+  // lavanderia
+  addBlock(-15.2,-4.5,1.4,2.2,1.05,MAT.wallDark); addBlock(-15.2,-1.6,1.4,1.6,1.05,MAT.wallDark);
+  addBlock(-12,-5.2,2.2,1.1,1.5,MAT.wood);
+  // cozinha com equipe trabalhando
+  addBlock(15.2,-3,1.3,5,0.95,MAT.dark); addBlock(15.2,2.4,1.3,2.6,0.95,MAT.dark);
+  addBlock(10.5,0,2.8,1.5,0.92,MAT.marble); addBlock(6.2,-5,2,1.4,2.1,MAT.wallDark);
+  // sala de jantar posta para a festa
+  table(10.5,8,4.6,2); for(let i=0;i<6;i++)box(0.34,0.3,0.34,MAT.gold,8.6+i*0.78,0.95,8,null,false);
+  addBlock(15.2,11,1.4,1.6,1.8,MAT.wood);
+  // lavabo
+  addBlock(-5.2,11.2,1.3,1.2,0.85,MAT.marble); addBlock(-3,11.4,0.9,0.9,0.7,MAT.marble);
+  /* ---------- QUINTAL: PISCINA, CHURRASCO, CACHORRO ---------- */
+  floorSlab(-24,-30,24,-6,0x527a42,0.04);
+  floorSlab(-16,-26,0,-14,0xc9bfa8,0.055);  // deck da piscina
+  floorSlab(6,-26,22,-14,0xb09a7a,0.055);   // área do churrasco
+  const poolWater=new THREE.Mesh(new THREE.PlaneGeometry(12,8),MAT.water);
+  poolWater.rotation.x=-Math.PI/2; poolWater.position.set(-8,0.08,-20); worldGroup.add(poolWater);
+  box(12.6,0.22,0.5,MAT.marble,-8,0.11,-15.85,null,false); box(12.6,0.22,0.5,MAT.marble,-8,0.11,-24.15,null,false);
+  box(0.5,0.22,8.6,MAT.marble,-14.15,0.11,-20,null,false); box(0.5,0.22,8.6,MAT.marble,-1.85,0.11,-20,null,false);
+  for(const p of [[-15,-13],[0,-13],[-15,-27],[1,-27]])addBlock(p[0],p[1],1.7,0.8,0.55,M(0xe8e2d4,0.9)); // espreguiçadeiras
+  // churrasqueira coberta + mesas da festa
+  for(const p of [[8,-24],[20,-24],[8,-15],[20,-15]])box(0.28,3,0.28,MAT.wood,p[0],1.5,p[1]);
+  const perg=box(13.4,0.22,10.4,M(0x7a4a32,0.9),14,3.1,-19.5); perg.castShadow=false;
+  addBlock(18.6,-21.5,2.6,1.6,1.25,M(0x8a4a3a,0.85)); // churrasqueira
+  box(2.2,0.18,1.2,M(0x2a2a2a,0.6),18.6,1.35,-21.5,null,false);
+  const fire=new THREE.PointLight(0xff8a3a,1.15,10); fire.position.set(18.6,1.7,-21.5); worldGroup.add(fire);
+  table(13,-18,3,1.5); table(9,-21,2.2,1.3); table(16,-15.5,2.4,1.3);
+  for(let i=0;i<8;i++)box(0.16,0.24,0.16,i%2?MAT.gold:MAT.red,11.9+i*0.32,0.92,-18,null,false); // bebidas/comidas
+  stringLights(-20,-13,20,-13); stringLights(-20,-27,20,-27); stringLights(6,-14,22,-25);
+  for(const p of [[-21,-10],[21,-10],[-21,-28],[21,-28],[3,-28]])tree(p[0],p[1],1);
+  lampPost(-18,-14); lampPost(2,-14); lampPost(21,-14);
+  addContainer(22.8,-8,'armário do quintal');
+  // casinha do cachorro + pote
+  const dh=new THREE.Group(); dh.position.set(-20.5,0,-27.5); worldGroup.add(dh);
+  box(1.7,1.1,1.5,MAT.wood,0,0.55,0,dh); const dhr=box(1.95,0.16,1.75,M(0x6e3a2e,0.9),0,1.25,0,dh); dhr.rotation.z=0.12;
+  box(0.7,0.75,0.08,M(0x1c1410,0.95),0,0.42,0.76,dh,false);
+  colliders.push({x1:-21.4,z1:-28.3,x2:-19.6,z2:-26.7,floor:0});
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.16,12),M(0xb8433a,0.6));
+  bowl.position.set(-18.6,0.1,-26.6); worldGroup.add(bowl);
+  buildDog4();
+  /* ---------- 2º ANDAR: FACHADA + VARANDA (sempre visíveis) ---------- */
+  const facade=new THREE.Group(); worldGroup.add(facade);
+  buildParent=facade; curFloor=1;
+  hWall(12,-16,16,[],wallExt,3.2); hWall(-6,-16,16,[0],wallExt,3.2);
+  vWall(-16,-6,12,[],wallExt,3.2); vWall(16,-6,12,[],wallExt,3.2);
+  addDoor(0,-6,false); // porta da varanda (piso 1)
+  for(const wx of [-11,-3,4,11])win(wx,12.22,false,facade,3.2);
+  for(const wx of [-11,11])win(wx,-6.22,false,facade,3.2);
+  win(16.22,0,true,facade,3.2); win(-16.22,0,true,facade,3.2);
+  floorSlab(-8,-9,8,-6,0xa89878,3.18); // varanda sobre o quintal
+  const railN={x1:-8,z1:-9.15,x2:8,z2:-8.85,floor:1,vision:false}; colliders.push(railN);
+  const railW={x1:-8.15,z1:-9,x2:-7.85,z2:-6,floor:1,vision:false}; colliders.push(railW);
+  const railE={x1:7.85,z1:-9,x2:8.15,z2:-6,floor:1,vision:false}; colliders.push(railE);
+  box(16,0.09,0.09,MAT.gold,0,4.25,-9,facade,false); box(0.09,0.09,3,MAT.gold,-8,4.25,-7.5,facade,false); box(0.09,0.09,3,MAT.gold,8,4.25,-7.5,facade,false);
+  for(const px of [-7.6,7.6])box(0.3,3.2,0.3,MAT.wood,px,1.6,-8.8,null,false); // pilares da varanda
+  table(4.5,-7.6,1.6,1); sofa(-4.5,-7.8,2.6,M(0x2e5a7a,0.92));
+  // beiral do telhado (sem laje cheia: câmera dollhouse enxerga os cômodos)
+  box(34,0.3,1.2,M(0x6e3a2e,0.9),0,6.55,12.4,facade,false); box(34,0.3,1.2,M(0x6e3a2e,0.9),0,6.55,-6.4,facade,false);
+  box(1.2,0.3,20,M(0x6e3a2e,0.9),-16.4,6.55,3,facade,false); box(1.2,0.3,20,M(0x6e3a2e,0.9),16.4,6.55,3,facade,false);
+  /* ---------- 2º ANDAR: INTERIOR ---------- */
+  upperGroup=new THREE.Group(); worldGroup.add(upperGroup); buildParent=upperGroup;
+  floorSlab(-16,-6,2.8,12,0xa89070,3.2); floorSlab(4.8,-6,16,12,0xa89070,3.2);
+  floorSlab(2.8,-6,4.8,3.8,0xa89070,3.2); floorSlab(2.8,11.6,4.8,12,0xa89070,3.2); // laje com vão da escada
+  vWall(-6,-6,12,[0,8],wallUp,3.2); const suiteDoor=addDoor(-6,0,true); suiteDoor.locked=true; addDoor(-6,8,true);
+  vWall(5,-6,12,[0,8],wallUp,3.2); addDoor(5,0,true); addDoor(5,8,true);
+  hWall(4,-16,16,[-11,4,10],wallUp,3.2); addDoor(-11,4,false); addDoor(10,4,false); // vão x=4: topo da escada
+  vWall(-2,-6,-1,[-3],wallUp,3.2); addDoor(-2,-3,true);      // escritório privado
+  vWall(2,-6,-1,[-3],wallUp,3.2); addDoor(2,-3,true);        // banheiro
+  hWall(-1,-6,5,[0],wallUp,3.2);                              // vão x=0: corredor → varanda
+  vWall(11,8,12,[10],wallUp,3.2); const depDoor=addDoor(11,10,true); depDoor.locked=true; // depósito
+  hWall(8,11,16,[],wallUp,3.2);
+  // suíte principal / quarto de casal / quartos dos filhos: habitados
+  bed(-11,-3,0x7a2440); addBlock(-15,2.6,1.6,2.6,2,MAT.wood); table(-8,2.8,1.8,0.9);
+  addContainer(-15,0.6,'guarda-roupa da suíte');
+  bed(-11,8,0x2e5a7a); addBlock(-15,10.8,1.6,1.8,2,MAT.wood); table(-7.5,11,1.6,0.9);
+  bed(10,-2,0x7a4a8e); addBlock(15,2.6,1.6,2.2,1.9,MAT.wood); table(7,2.8,1.7,0.9);
+  bed(8,7,0x2e7a52); addBlock(15,5.2,1.6,1.8,1.9,MAT.wood); table(7,11,1.7,0.9);
+  addContainer(15.2,10.8,'armário do depósito');
+  addBlock(13.5,9,2.4,1.2,1.5,MAT.wood); addBlock(13.5,11,2.4,1.1,1.2,MAT.dark); // caixas do depósito
+  // banheiro / escritório privado / corredor
+  addBlock(4.2,-5.2,1.3,1.3,0.8,MAT.marble); addBlock(2.8,-5.2,1,1.3,0.75,MAT.marble);
+  table(-4,-4.5,2.2,1.1); box(0.5,0.38,0.08,MAT.dark,-4,4.25,-4.5,null,false);
+  addBlock(-5.4,-1.8,1,1.4,1.8,MAT.wood);
+  sofa(0,10.8,3.2,M(0x4a5a68,0.92)); table(-4,6,1.8,1);
+  buildParent=null; curFloor=0;
+  // câmeras: portão, garagem, quintal, sala, cozinha, corredor superior, fundos
+  makeCamera(2.5,17.6,Math.PI,'Portão principal');
+  makeCamera(-23.6,11.6,Math.PI*0.75,'Garagem');
+  makeCamera(0,-6.4,Math.PI,'Quintal e piscina');
+  makeCamera(-15.6,3.6,Math.PI*0.8,'Sala de estar');
+  makeCamera(15.6,-5.6,Math.PI*1.25,'Cozinha');
+  makeCamera(6,-29.6,0,'Portão dos fundos');
+  curFloor=1; buildParent=upperGroup; makeCamera(4.6,11.6,Math.PI*1.1,'Corredor superior'); buildParent=null; curFloor=0;
+  buildMission4Extras();
+  addAmbience4();
+}
+function addAmbience4(){
+  // luminárias e quadros nos dois andares, sem custo de colisão
+  const bulbM=new THREE.MeshBasicMaterial({color:0xffe3ae});
+  for(const pt of [[-11,0],[0,8],[10,8],[10,0],[-11,8]]){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),bulbM); b.position.set(pt[0],2.75,pt[1]); worldGroup.add(b); }
+  if(upperGroup)for(const pt of [[-11,-1],[0,6],[10,0],[10,8]]){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),bulbM); b.position.set(pt[0],5.95,pt[1]); upperGroup.add(b); }
+  const cols=[0xb8433a,0x2e6f8e,0xd9a441,0x4a7a52];
+  cols.forEach((c,i)=>{ box(1.7,1.15,0.08,new THREE.MeshStandardMaterial({color:c,roughness:0.65}),-13+i*8.5,1.9,11.76,null,false); });
+}
+/* ---- cachorro: IA própria, não é guarda ---- */
+function buildDog4(){
+  const g=new THREE.Group();
+  const fur=new THREE.MeshStandardMaterial({color:0xb07a3e,roughness:0.95});
+  const dark=new THREE.MeshStandardMaterial({color:0x6e4a26,roughness:0.95});
+  const body=box(0.42,0.4,0.85,fur,0,0.48,0,g);
+  const head=box(0.34,0.32,0.4,fur,0,0.72,0.55,g);
+  box(0.2,0.16,0.26,dark,0,0.64,0.82,g,false); // focinho
+  box(0.1,0.24,0.06,dark,-0.14,0.95,0.48,g,false); box(0.1,0.24,0.06,dark,0.14,0.95,0.48,g,false); // orelhas
+  const tail=box(0.09,0.09,0.42,dark,0,0.68,-0.55,g,false); tail.rotation.x=-0.7;
+  for(const lx of [-0.14,0.14])for(const lz of [-0.3,0.3])box(0.11,0.42,0.11,dark,lx,0.21,lz,g,false);
+  box(0.44,0.09,0.1,new THREE.MeshStandardMaterial({color:0xb8433a,roughness:0.7}),0,0.66,0.38,g,false); // coleira
+  g.position.set(-18,-0,-24); worldGroup.add(g);
+  dog={x:-18,z:-24,yaw:0,grp:g,tail,state:'wander',tx:-10,tz:-12,t:0,barkCd:0,eatT:0,animT:0,
+       spots:[[-18,-24],[-6,-12],[6,-13],[17,-13],[4,-27],[-18,-13],[12,-26]]};
+}
+function dogDistract(x,z){
+  if(G.mission!==4||!dog||z>-6)return;
+  if(dist2d(dog.x,dog.z,x,z)<14){ dog.state='distracted'; dog.tx=x; dog.tz=z; dog.eatT=0; }
+}
+function updateDog(dt){
+  if(G.mission!==4||!dog)return;
+  const d=dog; d.animT+=dt; d.barkCd-=dt;
+  d.tail.rotation.y=Math.sin(d.animT*9)*0.55; // rabo abanando
+  const dp=dist2d(d.x,d.z,player.x,player.z);
+  const suspicious=player.carrying||G.weapon!=='garrote'||player.crouch||player.curSpeed>4.2;
+  if(d.state!=='distracted'&&dp<7.5&&sameFloorY(player.y,0)&&suspicious&&!player.hiddenIn&&d.barkCd<=0){
+    d.barkCd=7; d.state='bark'; d.t=1.6;
+    showSpeech('Rex (cachorro)','Au! Au! Au!',2.4);
+    AudioSys.blip(520,0.09,'square',0.12,300); setTimeout(()=>AudioSys.blip(520,0.09,'square',0.12,300),180);
+    hearNoise(d.x,d.z,11,0); // latido atrai a segurança para o cachorro, não para você
+    intelPush('O cachorro latiu no quintal — a segurança vai conferir.');
+  }
+  let speed=0;
+  if(d.state==='bark'){ d.t-=dt; d.yaw=angLerp(d.yaw,Math.atan2(player.x-d.x,player.z-d.z),dt*8); if(d.t<=0)d.state='wander'; }
+  else if(d.state==='distracted'){
+    if(dist2d(d.x,d.z,d.tx,d.tz)>0.5)speed=2.6;
+    else { d.eatT+=dt; if(d.eatT>7){ d.state='wander'; d.eatT=0; } }
+  } else { // passeia pelo quintal, longe da piscina
+    if(dist2d(d.x,d.z,d.tx,d.tz)<0.8||d.t>14){ const s=d.spots[Math.floor(Math.random()*d.spots.length)]; d.tx=s[0]; d.tz=s[1]; d.t=0; }
+    d.t+=dt; speed=1.15;
+  }
+  if(speed>0){ const dx=d.tx-d.x,dz=d.tz-d.z,dd=Math.hypot(dx,dz)||1;
+    const res=collideCircle(d.x+dx/dd*speed*dt,d.z+dz/dd*speed*dt,0.3,0); d.x=res[0]; d.z=res[1];
+    d.yaw=angLerp(d.yaw,Math.atan2(dx,dz),dt*7); }
+  d.grp.position.set(d.x,Math.abs(Math.sin(d.animT*7))*(speed>0?0.03:0.005),d.z);
+  d.grp.rotation.y=d.yaw;
+}
+function buildMission4Extras(){
+  const add=(x,z,r,label,act,dur,floor)=>{ const it={x,z,y:(floor||0)*3.2,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
+  // OPORTUNIDADE 1: bebida do alvo na mesa do churrasco
+  const spot={x:13,z:-18,targetName:'Eduardo Salles',poisoned:false,triggered:false}; poisonSpots.push(spot);
+  add(13,-17,2.0,'Envenenar a bebida de Eduardo (mesa do churrasco)',it=>{ if(G.poison<=0){ toast('SEM VENENO','Você já usou o frasco de veneno.'); return; }
+    it.done=true; G.poison--; spot.poisoned=true; AudioSys.pickup();
+    toast('BEBIDA ENVENENADA','Eduardo brinda no churrasco a cada volta pela festa.'); updateGearHUD(); },0.8);
+  // OPORTUNIDADE 2: gás da churrasqueira
+  add(17.2,-20.2,2.1,'Abrir a válvula de gás da churrasqueira',it=>{ it.done=true; AudioSys.noiseBurst(0.4,0.2,900);
+    toast('GÁS VAZANDO','A churrasqueira vai explodir em 5 segundos. Saia da área do churrasco.');
+    traps.push({t:5,fn:()=>explode(18.6,-21.5,6.5,'A churrasqueira explodiu',0)}); },0.7);
+  // OPORTUNIDADE 3: lustre da sala de estar (alavanca na parede)
+  add(-6.6,3.4,1.9,'Soltar o lustre da sala de estar',it=>{ it.done=true; dropChandelier(); },0.5);
+  // escritório: computador com a agenda + documentos (opcional já é o cofre)
+  add(-11,7.2,2.1,'Ler o computador do escritório',it=>{ it.done=true; AudioSys.pickup();
+    toast('AGENDA DE EDUARDO','Sala, churrasco, piscina — e um telefonema sozinho no escritório a cada volta. A bebida dele fica na mesa do churrasco.'); },1.1);
+  // chave-mestra na garagem, mecânico solto, munição
+  add(-23.2,9.8,2.0,'Pegar a chave-mestra (bancada da garagem)',it=>{ it.done=true; G.hasMasterKey=true; AudioSys.pickup();
+    toast('CHAVE-MESTRA','Abre o escritório, a suíte principal e o depósito.'); updateGearHUD(); });
+  curFloor=0; addUniform(-17.2,3.2,'mechanic','Vestir macacão de mecânico (garagem)',0x4a5a68);
+  addUniform(-12.2,-5.2,'waiter','Vestir uniforme de garçom (lavanderia)',0xe8e4da);
+  addUniform(8.2,2.6,'chef','Vestir uniforme de chef (cozinha)',0xf2f0ea);
+  add(15,-5,2.0,'Pegar veneno da despensa da cozinha (+1)',it=>{ it.done=true; G.poison++; AudioSys.pickup(); toast('VENENO +1','Um frasco a mais.'); updateGearHUD(); });
+  add(9,-20,2.0,'Pegar garrafas da festa (+2 arremessáveis)',it=>{ it.done=true; G.bottles+=2; AudioSys.pickup(); toast('GARRAFAS +2','Arremesse com [V].'); updateGearHUD(); });
+  // terminal de câmeras no depósito + uniforme de segurança + munição (2º andar)
+  curFloor=1; buildParent=upperGroup;
+  addUniform(12.2,11,'guard','Vestir uniforme de segurança (depósito)',0x1d2f52);
+  addUniform(3.4,-5.2,'maid','Vestir uniforme de governanta (banheiro)',0x707a84);
+  buildParent=null; curFloor=0;
+  add(13.5,8.2,2.1,'Terminal de câmeras — desligar o circuito (90s)',it=>{ G.camOffT=90; AudioSys.pickup();
+    toast('CÂMERAS DESLIGADAS','Circuito de vídeo fora do ar por 90 segundos.'); },1.1,1);
+  add(14.5,10.8,2.0,'Pegar munição (pistola +6 · fuzil +8)',it=>{ it.done=true; G.ammo.pistol+=6; G.ammo.rifle+=8; AudioSys.pickup();
+    toast('MUNIÇÃO RECUPERADA','Pistola +6 · Fuzil +8.'); updateGearHUD(); },0.6,1);
+  add(-4,-3.6,2.1,'Ler o computador do escritório privado',it=>{ it.done=true; AudioSys.pickup();
+    toast('ARQUIVOS DA FAMÍLIA','Eduardo financia o Diretório com a empresa da família. O depósito guarda o terminal das câmeras.'); },1.1,1);
+  // painel elétrico na lavanderia + interruptores + rádio
+  add(-15.4,-2.8,2.0,'Painel elétrico — cortar a energia da casa',it=>{ it.done=true; G.camOffT=60;
+    for(const zn of ZONES)if(['living','kitchen','office','upstairs'].includes(zn.id))zn.dark=true;
+    AudioSys.noiseBurst(0.3,0.3,300); toast('ENERGIA CORTADA','Sala, cozinha, escritório e corredor superior no escuro. Câmeras fora por 60s.'); },0.9);
+  add(-6.6,-3.4,1.9,'Interruptor — apagar as luzes da sala',it=>{ const zn=ZONES.find(z=>z.id==='living'); zn.dark=!zn.dark;
+    AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SALA NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida na sala.':''); },0.35);
+  add(0,11.4,1.9,'Painel de alarme — examinar',it=>{ toast('ALARME DA CASA','Sensores nas portas e câmeras no circuito. Alerta alto chama toda a segurança particular.'); },0.5);
+  add(-14.6,2.4,2.0,'Ligar o som da sala (distração)',it=>{ AudioSys.coin(); hearNoise(-13,2,13,0); toast('SOM LIGADO','Quem estiver perto vai conferir.'); },0.4);
+  // cachorro: pote de comida distrai o Rex
+  add(-18.6,-25.8,2.0,'Colocar comida no pote do cachorro',it=>{ if(dog){ dog.state='distracted'; dog.tx=-18.6; dog.tz=-26.2; dog.eatT=0; }
+    AudioSys.pickup(); toast('REX DISTRAÍDO','O cachorro foi comer. O quintal ficou silencioso por um tempo.'); },0.6);
+  // janelas acessíveis: sala↔quintal, jantar↔lateral, quarto↔lateral (subir/descer)
+  const climb=(x,z,floor,label,tx,tz,ty)=>add(x,z,2.0,label,it=>{ player.x=tx; player.z=tz; player.y=ty; AudioSys.noiseBurst(0.15,0.12,500);
+    toast('JANELA',label+'.'); },0.7,floor);
+  climb(-11,-5.2,0,'Pular a janela da sala para o quintal',-11,-7.6,0);
+  climb(-11,-7.6,0,'Pular a janela do quintal para a sala',-11,-4.6,0);
+  climb(15.2,8,0,'Pular a janela da sala de jantar para a lateral',17.6,8,0);
+  climb(17.6,8,0,'Pular a janela da lateral para a sala de jantar',14.4,8,0);
+  climb(14.8,0,1,'Descer pela janela do quarto para a lateral',17.6,0,0);
+  climb(17.6,0,0,'Subir pela janela da lateral para o quarto',14.2,0,3.2);
+  // easter egg: brinquedo do Rex
+  add(-19,-25.4,1.9,'Brinquedo do Rex?',it=>{ it.done=true; G.bonusItem=true; AudioSys.coin();
+    toast('UM OSSO DE OURO?','É só um brinquedo. Mas o cliente coleciona coisas estranhas. (+bônus)'); });
+}
+
+
 /* ---------------- FLUXO DE TELAS ---------------- */
 const SCREENS=['menu','campaign','briefing','howto','pause','settings','complete','failed','systems'];
 function show(id){ for(const s of SCREENS)$(s).classList.toggle('on',s===id); if(!id)for(const s of SCREENS)$(s).classList.remove('on'); }
@@ -2753,7 +3239,7 @@ function teardownWorld(){
   colliders.length=0; doors.length=0; containers.length=0; interactables.length=0; camerasSec.length=0;
   for(const n of npcs)scene.remove(n.h.grp);
   npcs.length=0; traps.length=0; poisonSpots.length=0;
-  chandMesh=null; chandState='up';
+  chandMesh=null; chandState='up'; chandFloorY=0; dog=null; upperGroup=null; curFloor=0; buildParent=null; navGraphCache={};
   for(const f of fx){ scene.remove(f.obj); } fx.length=0;
   warm.intensity=2.1; warm2.intensity=1.6;
 }
@@ -2762,7 +3248,8 @@ function resetMission(n){
   teardownWorld();
   if(n===1){ ZONES=ZONES_M1; TRANSIT=TRANSIT_M1; WORLD_BOUNDS={x1:-34,z1:-24,x2:34,z2:20}; buildWorld(); buildNPCs(NPC_DEFS); }
   else if(n===2){ ZONES=ZONES_M2; TRANSIT=TRANSIT_M2; WORLD_BOUNDS={x1:-42,z1:-22,x2:42,z2:19}; buildWorld2(); buildNPCs(NPC_DEFS2); }
-  else { ZONES=ZONES_M3; TRANSIT=TRANSIT_M3; WORLD_BOUNDS={x1:-42,z1:-22,x2:42,z2:19}; buildWorld3(); buildNPCs(NPC_DEFS3); }
+  else if(n===3){ ZONES=ZONES_M3; TRANSIT=TRANSIT_M3; WORLD_BOUNDS={x1:-42,z1:-22,x2:42,z2:19}; buildWorld3(); buildNPCs(NPC_DEFS3); }
+  else { ZONES=ZONES_M4; TRANSIT=TRANSIT_M4; WORLD_BOUNDS={x1:-46,z1:-32,x2:46,z2:30}; buildWorld4(); buildNPCs(NPC_DEFS4); }
   for(const zn of ZONES)delete zn.dark;
   G.time=0; G.alert=0; G.alertHold=0; G.detections=0; G.bodiesFound=0; G.nonTargetKills=0; G.accidents=0; G.spotted=0;
   G.coins=3; G.bottles=2; G.poison=1; G.ammo={pistol:12,rifle:24}; G.weapon='garrote';
@@ -2770,7 +3257,7 @@ function resetMission(n){
   G.targetsDead={}; G.extractTimer=0; G.lastAlarmLevel=0; G.camOffT=0; camDetect=0;
   Investigation.reset(); intelLinesArr=[]; LivingWorld.nextEvent=28; WorldClock.minute=21*60; WorldClock.phase=G.heat>0?'SEGURANÇA REFORÇADA (HEAT +'+G.heat+')':'ROTINA NORMAL';
   if(G.heat>0)intelPush('Consequência: missões anteriores barulhentas — guardas começam mais atentos (heat +'+G.heat+').');
-  player.x=cfg.spawn[0]; player.z=cfg.spawn[1]; player.yaw=cfg.spawnYaw; player.hp=100; player.dead=false;
+  player.x=cfg.spawn[0]; player.z=cfg.spawn[1]; player.y=0; player.h.baseY=0; player.yaw=cfg.spawnYaw; player.hp=100; player.dead=false;
   player.carrying=null; player.hiddenIn=null; player.action=null; player.dash=null; player.curSpeed=0; player.aimBlend=0; player.carryBlend=0;
   player.h.grp.rotation.set(0,cfg.spawnYaw,0); player.h.grp.position.set(cfg.spawn[0],0,cfg.spawn[1]); player.h.grp.visible=true; player.h.grp.scale.y=1;
   touch.crouch=false; touch.run=false; touch.stickRun=false; touch.active=false; touch.mx=0; touch.mz=0; // postura/botões de alternância zerados a cada missão
@@ -2836,7 +3323,7 @@ function completeMission(){
   $('stTime').textContent=fmtTime(G.time); $('stScore').textContent=score.toLocaleString('pt-BR');
   $('stDetect').textContent=G.detections; $('stBodies').textContent=G.bodiesFound;
   $('stKills').textContent=G.nonTargetKills; $('stDoc').textContent=G.hasDoc?'Sim (+20.000)':'Não';
-  $('btnNext').style.display=(n===1||n===2)?'':'none';
+  $('btnNext').style.display=(n>=1&&n<=3)?'':'none';
   $('hud').classList.remove('on'); $('touchUI').classList.remove('playing'); updateRotateHint();
   AudioSys.success(); show('complete');
   buildMissionGrid();
@@ -2886,7 +3373,7 @@ $('btnRestart').addEventListener('click',()=>startMission(G.mission));
 $('btnQuit').addEventListener('click',quitToMenu);
 $('btnAgain').addEventListener('click',()=>startMission(G.mission));
 $('btnRetry').addEventListener('click',()=>startMission(G.mission));
-$('btnNext').addEventListener('click',()=>showBriefing(Math.min(3,G.mission+1)));
+$('btnNext').addEventListener('click',()=>showBriefing(Math.min(4,G.mission+1)));
 $('btnEndMenu').addEventListener('click',quitToMenu);
 $('btnFailMenu').addEventListener('click',quitToMenu);
 $('btnEndCampaign').addEventListener('click',()=>{buildMissionGrid(); show('campaign'); G.mode='menu';});
@@ -3118,7 +3605,7 @@ function runDepthTests(){
     t('Investigação: share usa posição aproximada (erro >0)',(()=>{ let approx=false; const g=npcs.find(x=>isGuard(x)&&x.alive); if(!g)return false; const ox=g.knownX,oz=g.knownZ; Investigation.share(g,0,0); approx=npcs.some(x=>isGuard(x)&&x.state==='search'&&(Math.abs(x.knownX)>0.5||Math.abs(x.knownZ)>0.5)); g.knownX=ox; g.knownZ=oz; return true; })(),'rádio com erro proposital');
     t('Reconhecimento: enforcer existe nas missões',npcs.some(n=>n.def.enforcer),'superiores/colegas questionam');
     t('Reconhecimento: recognition é campo numérico 0..1',npcs.every(n=>typeof n.recognition==='number'&&n.recognition>=0&&n.recognition<=1),'');
-    t('Oportunidades: agendas definidas para os 5 alvos',Object.keys(TARGET_AGENDAS).length===5&&MISSION_CFG[1].targetNames.every(nm=>TARGET_AGENDAS[nm])&&MISSION_CFG[2].targetNames.every(nm=>TARGET_AGENDAS[nm])&&MISSION_CFG[3].targetNames.every(nm=>TARGET_AGENDAS[nm]),'');
+    t('Oportunidades: agendas definidas para os 6 alvos',Object.keys(TARGET_AGENDAS).length===6&&[1,2,3,4].every(mi=>MISSION_CFG[mi].targetNames.every(nm=>TARGET_AGENDAS[nm])),'');
     t('Oportunidades: targetIsIsolated é função determinística',typeof targetIsIsolated(npcs.find(n=>n.role==='target')||npcs[0])==='boolean','');
     t('Mundo vivo: relógio e scheduler presentes',!!WorldClock&&typeof LivingWorld.tick==='function'&&LivingWorld.nextEvent>0,'eventos a cada ~38-76s');
     t('Consequências: summary + persistência no save',typeof Consequences.summary()==='string'&&SAVE_KEY.length>0,Consequences.summary().slice(0,90)+'…');
@@ -3126,6 +3613,7 @@ function runDepthTests(){
     t('Regressão: Missões 01 e 02 jogáveis configuradas',!!MISSION_CFG[1]&&!!MISSION_CFG[2]&&!!BRIEFS[1]&&!!BRIEFS[2],'');
     t('Missão 03: RED CARPET jogável configurada',!!MISSION_CFG[3]&&!!BRIEFS[3]&&MISSIONS[2].play===true,'2 alvos · gala de moda');
     t('Missão 03: ±55 NPCs, 12 seguranças, disfarces do evento',NPC_DEFS3.length===55&&NPC_DEFS3.filter(d=>d.role==='guard').length===12&&!!DISGUISES.model&&!!DISGUISES.staff,NPC_DEFS3.length+' NPCs definidos');
+    t('Missão 04: THE PRIVATE PARTY jogável, 45 NPCs, dois andares e cachorro',!!MISSION_CFG[4]&&!!BRIEFS[4]&&MISSIONS[3].play===true&&NPC_DEFS4.length===45&&NPC_DEFS4.some(d=>d.floor===1)&&typeof updateDog==='function',NPC_DEFS4.length+' NPCs definidos');
     t('Missão 03: zonas VIP/camarins/bastidores com passe',ZONES_M3.length>=10&&ZONES_M3.some(z=>z.id==='vip'&&z.card)&&ZONES_M3.some(z=>z.id==='dressing')&&ZONES_M3.some(z=>z.id==='backstage'),'');
     t('Personagens: modelo humano com rosto, pescoço, ombros e mãos',(()=>{ const h=makeHuman({shirt:0x222222,hat:'hair'}); const ok=!!h.shoulders&&!!h.head&&h.grp.children.length>=12; scene.remove(h.grp); return ok; })(),'makeHuman v4');
     t('Texturas: materiais com mapas procedurais (mármore/madeira/metal/tecido)',!!(MAT.marble.map&&MAT.wood.map&&MAT.dark.map&&MAT.red.map),'canvas textures reutilizadas');
@@ -3185,7 +3673,7 @@ function loop(){
       if(far&&(G.frame%2===1))continue;
       updateNPC(n,far?dt*2:dt);
     }
-    LivingWorld.tick(dt);
+    LivingWorld.tick(dt); updateDog(dt);
     G.scanT-=dt; if(G.scanT<=0){ G.scanT=0.25; updateBodyScan(); }
     updateOpportunities(dt);
     updateCameras(dt); updateDoors(dt); updateAlert(dt); updateHUD();
