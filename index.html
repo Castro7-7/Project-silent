@@ -792,6 +792,89 @@ function addContainer(cx,cz,label){
 function floorSlab(x1,z1,x2,z2,color,y){ const m=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1,z2-z1),new THREE.MeshStandardMaterial({color,roughness:0.34,metalness:0.14,map:(color===0x7a1620||color===0x7a2e2e)?TEX.fabric:TEX.stone,envMapIntensity:0.5}));
   m.rotation.x=-Math.PI/2; m.position.set((x1+x2)/2,y||0.02,(z1+z2)/2); m.receiveShadow=true; worldGroup.add(m); return m; }
 
+/* ---- anexos (mapas expandidos): salas novas ligadas por portas de verdade ---- */
+function addPickup(x,z,label,fn){
+  const it={x,z,r:2.0,label:()=>label,act:()=>{ it.done=true; fn(); },dur:0.6};
+  interactables.push(it); return it;
+}
+function addUniform(x,z,disguise,label,color){
+  box(0.7,1.5,0.35,new THREE.MeshStandardMaterial({color,roughness:0.85}),x,0.95,z,null,false);
+  colliders.push({x1:x-0.35,z1:z-0.2,x2:x+0.35,z2:z+0.2});
+  const it={x,z,r:2.0,label:()=>label,act:()=>{ applyDisguise(disguise); AudioSys.pickup();
+    toast('DISFARCE VESTIDO',DISGUISES[disguise].name+' — agora você pertence a outro lugar.'); },dur:0.9};
+  interactables.push(it); return it;
+}
+function annexShell(x1,z1,x2,z2,floorColor,shared){
+  floorSlab(x1,z1,x2,z2,floorColor,0.045);
+  addWall((x1+x2)/2,z1,x2-x1,0.4); addWall((x1+x2)/2,z2,x2-x1,0.4);
+  if(shared!=='west')addWall(x1,(z1+z2)/2,0.4,z2-z1);
+  if(shared!=='east')addWall(x2,(z1+z2)/2,0.4,z2-z1);
+}
+function buildAnnex1(){
+  annexShell(20,-14,34,6,0xa89878,'west');
+  addWall(23.55,-4,7.1,0.4); addWall(31.45,-4,5.1,0.4); addDoor(28,-4,false);
+  addDoor(20,-2,true);
+  for(const sz of [-11,-7,0,3.5])addBlock(33.1,sz,1.2,2.6,1.9,MAT.wood);
+  addBlock(25,2,3,1.3,0.9,MAT.wood); addBlock(25,-1.5,3,1.3,0.9,MAT.wood);
+  addBlock(24,-9,1,1,1.25,MAT.gold); addBlock(30,-11,1,1,1.25,MAT.gold);
+  addContainer(32.7,4.9,'armário da biblioteca');
+  addPickup(27,-12.6,'Pegar munição guardada (pistola +6 · fuzil +8)',()=>{ G.ammo.pistol+=6; G.ammo.rifle+=8; AudioSys.pickup(); toast('MUNIÇÃO RECUPERADA','Pistola +6 · Fuzil +8.'); updateGearHUD(); });
+  addPickup(22.5,4.6,'Ligar o piano automático (distração)',()=>{ AudioSys.coin(); hearNoise(24,3,13); toast('PIANO TOCANDO','Quem estiver perto vai conferir a música.'); });
+  annexShell(-34,-14,-20,6,0x9aa2a8,'east');
+  addWall(-31.5,-4,5,0.4); addWall(-23.5,-4,7,0.4); addDoor(-28,-4,false);
+  addDoor(-20,0,true);
+  for(const mz of [-1.5,1.5,4])addBlock(-33.1,mz,1.2,1.6,1.05,MAT.wallDark);
+  addBlock(-24,-9,4,1.2,1.7,MAT.wood); addBlock(-30,-12.8,5,1.1,1.7,MAT.wood);
+  addContainer(-32.7,4.9,'armário da lavanderia');
+  addUniform(-32,-2.8,'waiter','Vestir uniforme de garçom (lavanderia)',0xe8e4da);
+  addPickup(-24,-7,'Pegar garrafas da despensa (+2 arremessáveis)',()=>{ G.bottles+=2; AudioSys.pickup(); toast('GARRAFAS +2','Arremesse com [V].'); updateGearHUD(); });
+}
+function buildAnnex2(){
+  annexShell(-42,-14,-28,6,0x7fa8a0,'east');
+  addWall(-38.95,-4,6.1,0.4); addWall(-31.05,-4,5.9,0.4); addDoor(-35,-4,false);
+  addDoor(-28,0,true);
+  const poolB=addBlock(-36,2.5,6,3.4,0.55,MAT.dark); poolB.castShadow=false;
+  const pw=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.8),MAT.water); pw.rotation.x=-Math.PI/2; pw.position.set(-36,0.58,2.5); worldGroup.add(pw);
+  for(const lz of [-12,-9.5])addBlock(-41.1,lz,1.2,2,1.9,MAT.wallDark);
+  addBlock(-31,4.5,2.6,1,0.8,MAT.wood);
+  addContainer(-41.2,4.9,'armário do spa');
+  addUniform(-40,-7,'bellboy','Vestir uniforme de mensageiro (vestiário do spa)',0x6e1423);
+  addPickup(-30.5,-12.5,'Pegar suprimentos do spa (veneno +1)',()=>{ G.poison++; AudioSys.pickup(); toast('VENENO +1','Um frasco a mais para a próxima bebida.'); updateGearHUD(); });
+  annexShell(28,-14,42,6,0xb0a184,'west');
+  addWall(31.05,-4,6.1,0.4); addWall(38.95,-4,6.1,0.4); addDoor(35,-4,false);
+  addDoor(28,0,true);
+  for(let i=0;i<4;i++)addBlock(32.5+(i%2)*5,1.5+Math.floor(i/2)*3.4,2.6,1.2,0.85,MAT.wood);
+  addBlock(35,-9,5,1.6,0.95,MAT.wood);
+  box(3.2,1.6,0.15,MAT.dark,35,2.3,-13.8,null,false);
+  addContainer(41.2,4.9,'armário do centro de convenções');
+  addPickup(40.5,-12.5,'Pegar munição (pistola +6 · fuzil +8)',()=>{ G.ammo.pistol+=6; G.ammo.rifle+=8; AudioSys.pickup(); toast('MUNIÇÃO RECUPERADA','Pistola +6 · Fuzil +8.'); updateGearHUD(); });
+  addPickup(30.5,4.6,'Ligar o telão do evento (distração)',()=>{ AudioSys.coin(); hearNoise(33,3,13); toast('TELÃO LIGADO','Quem estiver perto vai olhar para a tela.'); });
+}
+function buildAnnex3(){
+  annexShell(-42,-8,-28,8,0x6f8a5e,'east');
+  addWall(-38.95,0,6.1,0.4); addWall(-31.05,0,5.9,0.4); addDoor(-35,0,false);
+  addDoor(-28,4,true);
+  for(const pp of [[-38,4],[-32,6],[-36,-4],[-31,-6]]){
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.4,0.7,10),new THREE.MeshStandardMaterial({color:0xa8552f,roughness:0.8}));
+    pot.position.set(pp[0],0.35,pp[1]); pot.castShadow=true; worldGroup.add(pot);
+    colliders.push({x1:pp[0]-0.5,z1:pp[1]-0.5,x2:pp[0]+0.5,z2:pp[1]+0.5});
+    const s=new THREE.Mesh(new THREE.SphereGeometry(0.95,10,8),MAT.hedge); s.position.set(pp[0],1.55,pp[1]); s.castShadow=true; worldGroup.add(s);
+  }
+  addBlock(-35,6.8,3.4,1,0.8,MAT.wood);
+  addContainer(-41.2,6.9,'armário do jardim de inverno');
+  addUniform(-40.5,-6.5,'staff','Vestir uniforme de funcionário do evento (estufa)',0x27313d);
+  addPickup(-30,6.5,'Ligar a fonte do jardim (distração)',()=>{ AudioSys.coin(); hearNoise(-33,4,12); toast('FONTE LIGADA','O barulho da água atrai quem estiver perto.'); });
+  annexShell(28,-8,42,8,0x8a4a62,'west');
+  addWall(31.05,0,6.1,0.4); addWall(38.95,0,6.1,0.4); addDoor(35,0,false);
+  addDoor(28,4,true);
+  addBlock(39.5,-5,3.4,1.2,1.05,MAT.wood);
+  addBlock(32,5,2.8,1.1,0.8,MAT.red); addBlock(38,5.5,2.8,1.1,0.8,MAT.red);
+  addBlock(35,-3,2.2,1.1,0.85,MAT.marble);
+  addContainer(41.2,6.9,'armário do lounge VIP');
+  addPickup(40.5,-6.8,'Pegar veneno no bar privativo (+1)',()=>{ G.poison++; AudioSys.pickup(); toast('VENENO +1','Um frasco a mais, direto do bar dos investidores.'); updateGearHUD(); });
+  addPickup(30.5,-6.5,'Pegar munição (pistola +6)',()=>{ G.ammo.pistol+=6; AudioSys.pickup(); toast('MUNIÇÃO RECUPERADA','Pistola +6.'); updateGearHUD(); });
+}
+
 function buildWorld(){
   // chão geral / gramado
   const grass=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshStandardMaterial({color:0x47703a,roughness:1}));
@@ -811,20 +894,21 @@ function buildWorld(){
   // paredes externas
   addWall(-10.75,6,18.5,0.4); addWall(10.75,6,18.5,0.4);
   addWall(-17.5,-14,5,0.4); addWall(-7,-14,12,0.4); addWall(10.5,-14,19,0.4);
-  addWall(-20,-4,0.4,20); addWall(20,-4,0.4,20);
+  addWall(-20,-7.5,0.4,13); addWall(-20,3.5,0.4,5);
+  addWall(20,-8.5,0.4,11); addWall(20,2.5,0.4,7);
   // internas
   addWall(-8,-3.5,0.4,5); addWall(-8,3.5,0.4,5);
   addWall(8,-3.5,0.4,5); addWall(8,3.5,0.4,5);
-  addWall(-16.5,-6,7,0.4); addWall(-10,-6,4,0.4);
-  addWall(10,-6,4,0.4); addWall(16.5,-6,7,0.4);
+  addWall(-17.2,-6,5.6,0.4); addWall(-10.3,-6,3.4,0.4);   // vão real da porta da garagem em x=-13.5
+  addWall(9.8,-6,3.6,0.4); addWall(14.25,-6,1.7,0.4); addWall(18.45,-6,3.1,0.4); // vãos: passagem secreta x=12.5 e porta x=16
   // portas
   addDoor(0,6,false); addDoor(-8,0,true); addDoor(8,0,true);
-  addDoor(-13.5,-6,false); addDoor(13.5,-6,false); addDoor(0,-14,false); addDoor(-14,-14,false);
+  addDoor(-13.5,-6,false); addDoor(16,-6,false); addDoor(0,-14,false); addDoor(-14,-14,false);
   // cerca do jardim + portão de extração
   addWall(-16,20,28,0.4,MAT.wallDark,2.2); addWall(16,20,28,0.4,MAT.wallDark,2.2);
   addWall(-30,13,0.4,14,MAT.wallDark,2.2); addWall(30,13,0.4,14,MAT.wallDark,2.2);
-  addWall(-30,-20,0.4,52,MAT.hedge,2.0); addWall(30,-20,0.4,52,MAT.hedge,2.0); addWall(0,-24,60,0.4,MAT.hedge,2.0);
-  box(3.6,2.1,0.15,MAT.dark,0,1.05,20); // portão visual
+  addWall(-30,-19,0.4,10,MAT.hedge,2.0); addWall(30,-19,0.4,10,MAT.hedge,2.0); addWall(0,-24,68,0.4,MAT.hedge,2.0); addWall(-34,-19,0.4,10,MAT.hedge,2.0); addWall(34,-19,0.4,10,MAT.hedge,2.0);
+  addBlock(0,20,3.6,0.3,2.1,MAT.dark); // portão fechado: visual e colisão coincidem
   // ---- mobília: salão ----
   for(let i=0;i<4;i++){ const tx=-5.5+(i%2)*11, tz=-3.5+Math.floor(i/2)*6;
     const t=box(2.2,0.12,1.2,MAT.wood,tx,0.78,tz); box(0.15,0.75,0.15,MAT.dark,tx,0.38,tz);
@@ -837,15 +921,15 @@ function buildWorld(){
   box(0.5,0.3,0.5,MAT.gold,0,-0.2,0,chg,false);
   chandMesh=chg; chandX=0; chandZ=0;
   // ---- cozinha ----
-  addBlock(-19.2,0,1.2,10,0.95,MAT.dark); addBlock(-14,-5.2,10,1.2,0.95,MAT.dark);
+  addBlock(-19.2,-3,1.2,4,0.95,MAT.dark); addBlock(-19.2,3,1.2,4,0.95,MAT.dark); addBlock(-17.25,-5.2,3.5,1.2,0.95,MAT.dark); // balcões fora do vão das portas
   addBlock(-14,0,2.6,1.4,0.9,MAT.marble); // ilha
-  box(1.1,2.1,0.8,MAT.wallDark,-18.8,1.05,4.6); // geladeira
+  addBlock(-18.8,4.6,1.1,0.8,2.1,MAT.wallDark); // geladeira
   // ---- escritório ----
   addBlock(14,2.8,3.4,1.4,0.95,MAT.wood); // mesa do alvo
   box(0.5,0.7,0.4,MAT.gold,14,1.3,2.8,null,false);
-  addBlock(19.2,-3,1.2,4.5,1.6,MAT.wood); // estante
+  addBlock(15.5,5.2,4,1.2,1.6,MAT.wood); // estante longe da porta da biblioteca
   // cofre da sala de segurança (documento)
-  const safe=box(0.9,1.1,0.6,MAT.dark,19.3,0.55,-12.5); box(0.3,0.3,0.06,MAT.gold,19.3,0.6,-12.18,null,false);
+  const safe=addBlock(19.3,-12.5,0.9,0.6,1.1,MAT.dark); box(0.3,0.3,0.06,MAT.gold,19.3,0.6,-12.18,null,false);
   interactables.push({x:19.3,z:-12.4,r:2.2,type:'safe',label:()=>'Pegar documento do informante'});
   // ---- garagem ----
   const car=addBlock(-14,-10,4.6,2,0.65,new THREE.MeshStandardMaterial({color:0x14161c,roughness:0.25,metalness:0.6}));
@@ -853,13 +937,13 @@ function buildWorld(){
   addBlock(-18.5,-12.5,2,1.6,1.1,MAT.wood); addBlock(-9.8,-7,1.6,1.4,1,MAT.wood);
   // ---- jardim: árvores e sebes ----
   const trunkM=MAT.wood, leafM=MAT.hedge;
-  [[-12,10],[12,10],[-22,14],[22,14],[-12,17],[12,17],[-24,-17],[24,-17],[-24,2],[24,2]].forEach(p=>{
+  [[-12,10],[12,10],[-22,14],[22,14],[-12,17],[12,17],[-24,-17],[24,-17]].forEach(p=>{
     box(0.35,2.2,0.35,trunkM,p[0],1.1,p[1]); const s=new THREE.Mesh(new THREE.SphereGeometry(1.7,10,8),leafM);
     s.position.set(p[0],3.1,p[1]); s.castShadow=true; worldGroup.add(s);
     colliders.push({x1:p[0]-0.4,z1:p[1]-0.4,x2:p[0]+0.4,z2:p[1]+0.4}); });
   addBlock(-8,12,6,0.8,1,MAT.hedge); addBlock(8,12,6,0.8,1,MAT.hedge);
   // postes de luz do jardim
-  [[-4,10],[4,16],[-14,-16.5],[14,-16.5]].forEach(p=>{ box(0.12,2.6,0.12,MAT.dark,p[0],1.3,p[1]);
+  [[-4,10],[4,16],[-14,-16.5],[14,-16.5]].forEach(p=>{ addBlock(p[0],p[1],0.24,0.24,2.6,MAT.dark);
     const pl=new THREE.PointLight(0xffd9a0,0.55,11); pl.position.set(p[0],2.6,p[1]); worldGroup.add(pl); });
   // esconderijos
   addContainer(-6.8,5.4,'armário do salão');
@@ -872,12 +956,12 @@ function buildWorld(){
   makeCamera(-19.4,-7,Math.PI*0.3,'Garagem');
   makeCamera(3.2,18.6,Math.PI,'Portão do jardim');
   // portas trancadas: escritório e sala de segurança (chave-mestra ou seguir um guarda)
-  for(const d of doors){ if((d.cx===8&&d.cz===0)||(d.cx===13.5&&d.cz===-6))d.locked=true; }
+  for(const d of doors){ if((d.cx===8&&d.cz===0)||(d.cx===16&&d.cz===-6))d.locked=true; }
   // passagem secreta: estante do escritório → sala de segurança
   const sd=addDoor(12.5,-6,false);
-  box(1.7,2.5,0.3,MAT.wood,12.5,1.25,-6.25,null,false);
+  box(1.7,2.5,0.3,MAT.wood,0.85,1.25,-0.25,sd.grp,false);
   for(const it of interactables)if(it.type==='door'&&it.door===sd)it.label=()=>'Empurrar a estante (passagem secreta)';
-  buildMission1Extras(); addAmbience();
+  buildAnnex1(); buildMission1Extras(); addAmbience();
 }
 function buildMission1Extras(){
   const add=(x,z,r,label,act,dur)=>{ const it={x,z,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
@@ -906,7 +990,7 @@ function buildMission1Extras(){
     toast('GÁS VAZANDO','A cozinha vai explodir em 5 segundos. Saia daí.');
     traps.push({t:5,fn:()=>explode(-14,0,7.5,'A cozinha explodiu')}); },0.7);
   // bebida do alvo na bandeja da piscina (oportunidade única da missão)
-  box(0.8,0.75,0.8,MAT.wood,1.6,0,-14.6); box(0.16,0.22,0.16,MAT.gold,1.6,0.85,-14.6,null,false);
+  addBlock(1.6,-14.6,0.8,0.8,0.75,MAT.wood); box(0.16,0.22,0.16,MAT.gold,1.6,0.85,-14.6,null,false);
   const spot1={x:1.6,z:-14.6,targetName:'Viktor Halden',poisoned:false,triggered:false}; poisonSpots.push(spot1);
   add(1.6,-14.4,2.0,'Envenenar a bebida de Halden (bandeja da piscina)',it=>{ if(G.poison<=0){ toast('SEM VENENO','Você já usou o frasco de veneno.'); return; }
     it.done=true; G.poison--; spot1.poisoned=true; AudioSys.pickup();
@@ -938,7 +1022,7 @@ function addAmbience(){
   const leafM=new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:0.9});
   const leaf2=new THREE.MeshStandardMaterial({color:0x5aa84a,roughness:0.9});
   [[-25,16],[25,16],[-25,-19],[25,-19],[-9,17],[9,17],[-26,0],[26,0]].forEach((pt,i)=>{
-    const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.55,10),potM); pot.position.set(pt[0],0.28,pt[1]); pot.castShadow=true; worldGroup.add(pot);
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.55,10),potM); pot.position.set(pt[0],0.28,pt[1]); pot.castShadow=true; worldGroup.add(pot); colliders.push({x1:pt[0]-0.34,z1:pt[1]-0.34,x2:pt[0]+0.34,z2:pt[1]+0.34});
     for(let k=0;k<3;k++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.42-k*0.08,9,7),k%2?leaf2:leafM);
       s.position.set(pt[0]+(k-1)*0.22,0.95+k*0.3,pt[1]+((i+k)%2?0.14:-0.14)); s.castShadow=true; worldGroup.add(s); }
   });
@@ -971,9 +1055,13 @@ const ZONES_M1=[
  {id:'garage',name:'Garagem',x1:-20,z1:-14,x2:-8,z2:-6,allow:['guard','mechanic','waiter']},
  {id:'ballroom',name:'Salão de festas',x1:-8,z1:-6,x2:8,z2:6,allow:['suit','waiter','chef','guard','mechanic']},
  {id:'pool',name:'Terraço da piscina',x1:-20,z1:-20,x2:20,z2:-14,allow:['suit','waiter','chef','guard','mechanic']},
- {id:'garden',name:'Jardim',x1:-30,z1:6,x2:30,z2:20,allow:['suit','waiter','chef','guard','mechanic']}
+ {id:'trophy',name:'Sala de troféus',x1:20,z1:-14,x2:34,z2:-4,allow:['guard']},
+ {id:'library',name:'Biblioteca',x1:20,z1:-4,x2:34,z2:6,allow:['suit','waiter','guard']},
+ {id:'laundry1',name:'Lavanderia e despensa',x1:-34,z1:-14,x2:-20,z2:6,allow:['waiter','chef','mechanic','guard']},
+ {id:'garden',name:'Jardim',x1:-34,z1:6,x2:34,z2:20,allow:['suit','waiter','chef','guard','mechanic']}
 ];
 let ZONES=ZONES_M1;
+let WORLD_BOUNDS={x1:-34,z1:-24,x2:34,z2:20}; // limites jogáveis da missão atual (mapas expandidos)
 function zoneAt(x,z){ for(const zn of ZONES) if(x>=zn.x1&&x<=zn.x2&&z>=zn.z1&&z<=zn.z2) return zn; return ZONES[ZONES.length-1]; }
 function isTrespassing(zn){ if(!zn.allow.includes(player.disguise))return true; if(zn.card&&!G.hasKeycard)return true; return false; }
 function doorPassable(d){ return d.open||d.angle<-0.9; }
@@ -988,7 +1076,7 @@ function collideCircle(px,pz,r){
         if(m===l)px=c.x1-r; else if(m===rt)px=c.x2+r; else if(m===tp)pz=c.z1-r; else pz=c.z2+r; }
     }
   }
-  return [clamp(px,-29.4,29.4),clamp(pz,-23.4,19.4)];
+  return [clamp(px,WORLD_BOUNDS.x1+0.6,WORLD_BOUNDS.x2-0.6),clamp(pz,WORLD_BOUNDS.z1+0.6,WORLD_BOUNDS.z2-0.6)];
 }
 function segHitsWall(x1,z1,x2,z2){
   for(const c of colliders){
@@ -1138,8 +1226,8 @@ function actionPose(){
   }
   if(player.aimBlend>0.02){ // arma apontada: braço firme para a frente, estabilizando
     const b=player.aimBlend;
-    h.armR.rotation.x=lerp(h.armR.rotation.x,-1.38,b);
-    h.armL.rotation.x=lerp(h.armL.rotation.x,-1.05,b);
+    h.armR.rotation.x=lerp(h.armR.rotation.x,-1.38+(0.32-G.camPitch)*0.75,b);
+    h.armL.rotation.x=lerp(h.armL.rotation.x,-1.05+(0.32-G.camPitch)*0.6,b);
     h.torso.rotation.x=lerp(h.torso.rotation.x,0.05,b);
   }
   if(player.carryBlend>0.02){ // corpo no ombro: braço segura, tronco inclina
@@ -1266,17 +1354,17 @@ const NPC_DEFS=[
  {name:'Otávio Leal',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-4,9],[4,9],[4,3],[-4,3],[-4,9]],wait:2},
  {name:'Sara Nunes',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-14,-16.8],[-9,-14.7],[9,-14.7],[14,-16.8],[9,-19.2],[-9,-19.2],[-14,-16.8]],wait:2},
  {name:'Igor Melo',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[-16,-9],[-11,-2],[-16,3],[-16,-9]],wait:3},
- {name:'Paulo Reis',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[10,12],[18,8],[18,17],[10,17],[10,12]],wait:2},
+ {name:'Paulo Reis',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[12,12],[18,8],[18,17],[10,17],[12,12]],wait:2},
  // equipe
- {name:'Chef Auguste',role:'chef',disguise:'chef',shirt:0xf2f0ea,hat:'chef',speed:1.3,enforcer:'waiter',route:[[-18,3],[-14,0],[-11,-3],[-17,-4],[-18,3]],wait:4},
+ {name:'Chef Auguste',role:'chef',disguise:'chef',shirt:0xf2f0ea,hat:'chef',speed:1.3,enforcer:'waiter',route:[[-18,3],[-27,-8],[-11,-3],[-17,-4],[-18,3]],wait:4},
  {name:'Marina Sol',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x5a3a1a,speed:1.6,route:[[-12,2],[-4,3],[2,-3],[-6,-4],[-12,2]],wait:3},
  {name:'Tomás Ribeiro',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x1c1410,speed:1.6,route:[[4,4],[-2,10],[6,14],[0,4],[4,4]],wait:3},
  {name:'Lúcia Prado',role:'bartender',disguise:'waiter',shirt:0x2a2a30,hat:'hair',hair:0x802020,speed:1.2,route:[[-6.4,4.4],[-6.4,1],[-6.4,4.4]],wait:6},
  {name:'Helena Vaz',role:'manager',disguise:'suit',shirt:0x4a1f2e,hat:'hair',hair:0x3a2a18,speed:1.4,enforcer:'suit',route:[[0,5],[-5,-4],[5,-4],[0,5]],wait:5},
- {name:'Rui Tavares',role:'mechanic',disguise:'mechanic',shirt:0x4a5a68,hat:'cap',speed:1.3,route:[[-17,-12],[-11,-8],[-14,-12.8],[-17,-12]],wait:5},
- {name:'Ana Beatriz',role:'maid',disguise:'waiter',shirt:0x707a84,hat:'hair',hair:0x241a12,speed:1.3,route:[[12,4],[18,4],[18,-4],[11,-4],[12,4]],wait:4},
+ {name:'Rui Tavares',role:'mechanic',disguise:'mechanic',shirt:0x4a5a68,hat:'cap',speed:1.3,route:[[-17,-12],[-27,2],[-14,-12.8],[-17,-12]],wait:5},
+ {name:'Ana Beatriz',role:'maid',disguise:'waiter',shirt:0x707a84,hat:'hair',hair:0x241a12,speed:1.3,route:[[12,4],[27,2],[27,-2],[18,-4],[12,4]],wait:4},
  {name:'Carlos Mota',role:'driver',disguise:'mechanic',shirt:0x2c3038,hat:'cap',speed:1.2,route:[[-10,-8],[-18,-7],[-10,-8]],wait:8},
- {name:'Fernanda Luz',role:'assistant',disguise:'suit',shirt:0x24303e,hat:'hair',hair:0x101010,speed:1.4,route:[[15,-9],[18,-11],[12,-8],[15,-9]],wait:5},
+ {name:'Fernanda Luz',role:'assistant',disguise:'suit',shirt:0x24303e,hat:'hair',hair:0x101010,speed:1.4,route:[[15,-9],[27,-9],[12,-8],[15,-9]],wait:5},
  {name:'Seu Jorge',role:'gardener',disguise:'mechanic',shirt:0x39512e,hat:'cap',speed:1.2,route:[[-10,14],[10,14],[10,9],[-10,9],[-10,14]],wait:3},
  // convidados
  {name:'Ricardo Almeida',role:'guest',disguise:'suit',shirt:0x2e3a2a,hat:'hair',hair:0x4a3826,speed:1.2,route:[[-4,-2],[3,2],[-1,11],[ -4,-2]],wait:6},
@@ -1285,7 +1373,7 @@ const NPC_DEFS=[
  {name:'Clara Nogueira',role:'guest',disguise:'suit',shirt:0x71563a,hat:'hair',hair:0x8a6a42,speed:1.2,route:[[-6,2],[6,-2],[0,13],[-6,2]],wait:6},
  {name:'Felipe Duarte',role:'guest',disguise:'suit',shirt:0x33262e,hat:'hair',hair:0x201812,speed:1.2,route:[[7,4],[-4,4.5],[0,-3],[7,4]],wait:5},
  {name:'Yuki Tanaka',role:'guest',disguise:'suit',shirt:0x1f3a3a,hat:'hair',hair:0x0a0a0c,speed:1.2,route:[[-3,12],[5,-14.8],[-4,0],[-3,12]],wait:6},
- {name:'Marcos Vieira',role:'guest',disguise:'suit',shirt:0x40342a,hat:'hair',hair:0x3c2c1c,speed:1.2,route:[[2,2],[-6,-3],[6,12],[2,2]],wait:7}
+ {name:'Marcos Vieira',role:'guest',disguise:'suit',shirt:0x40342a,hat:'hair',hair:0x3c2c1c,speed:1.2,route:[[2,2],[-6,-3],[3,13],[2,2]],wait:7}
 ];
 const npcs=[];
 const DRESS_NAMES=new Set(['Marina Sol','Lúcia Prado','Helena Vaz','Beatriz Saito','Clara Nogueira','Yuki Tanaka','Fernanda Luz','Madame Lin Kwan','Recepcionista Lia','Governanta Rosa','Governanta Cida','Garçonete Maira','Empresária Sofia','Turista Aiko','Jornalista Vera','Violinista Iara']);
@@ -1379,14 +1467,14 @@ function hearNoise(x,z,radius){
     if(d>=effR)continue;
     if(n.personality==='medroso'&&!isGuard(n)){ n.state='panic'; n.panicT=1.6; n.fleeX=n.x+(n.x-x)*0.4+4; n.fleeZ=n.z+(n.z-z)*0.4+4; remember(n,'noise',x,z,'barulho'); continue; }
     if(n.personality==='indiferente'&&Math.random()<0.6)continue;
-    if(isGuard(n)){ if(n.state==='routine'||n.state==='suspicious'||n.state==='look'){ n.state='investigate'; n.invX=x; n.invZ=z; n.invT=0; n.stateT=0; if(n.suspicion<0.35)n.suspicion=0.35; remember(n,'noise',x,z,'ruído investigado'); } }
+    if(isGuard(n)){ if(n.state==='routine'||n.state==='suspicious'||n.state==='look'){ if(radius>=13||n.personality==='agressivo'){ n.state='investigate'; n.invX=x; n.invZ=z; n.invT=0; n.stateT=0; } else { n.state='look'; n.lookT=0.65+Math.random()*0.4; n.lookX=x; n.lookZ=z; n.pendingInv={x,z}; } if(n.suspicion<0.35)n.suspicion=0.35; remember(n,'noise',x,z,'ruído investigado'); } }
     else if(n.role!=='target'&&(n.state==='routine'||n.state==='talk')){ n.state='look'; n.lookT=2.2+Math.random()*1.4; n.lookX=x; n.lookZ=z; n.talkPartner=null; remember(n,'noise',x,z,'olhou para o barulho'); } // civil só olha — nunca persegue
   }
 }
 function bodiesList(){ return npcs.filter(n=>!n.alive&&!n.hidden&&player.carrying!==n); }
 
 /* ---------------- IA ---------------- */
-const TRANSIT_M1=[[0,6],[-8,0],[8,0],[-13.5,-6],[13.5,-6],[0,-14],[-14,-14],[0,-8],[0,10]];
+const TRANSIT_M1=[[0,6],[-8,0],[8,0],[-13.5,-6],[16,-6],[12.5,-6],[0,-14],[-14,-14],[0,-8],[0,10],[-20,0],[20,-2],[28,-4]];
 let TRANSIT=TRANSIT_M1;
 function moveNPC(n,tx,tz,speed,dt){
   const ox=tx, oz=tz;
@@ -1423,6 +1511,11 @@ function updateNPC(n,dt){
       if((sameJob||n.def.enforcer===player.disguise)&&dp<6){ n.recognition=clamp((n.recognition||0)+dt*0.22*p0.recognize*(1+fam),0,1); if(n.recognition>0.88){ remember(n,'sawSuspicious',player.x,player.z,'colega não reconhecido'); intelPush(n.name+' ('+p0.label+') não reconheceu você como '+player.disguise+'.'); n.recognition=0.35; const gg=npcs.filter(x=>isGuard(x)&&x.alive).sort((a,b)=>dist2d(n.x,n.z,a.x,a.z)-dist2d(n.x,n.z,b.x,b.z))[0]; if(gg&&gg.state==='routine'){gg.state='investigate'; gg.invX=n.x; gg.invZ=n.z; gg.invT=0; gg.stateT=0; gg.witnessRef=n;} } }
       else n.recognition=clamp((n.recognition||0)-dt*0.15,0,1);
       if((player.carrying||isTrespassing(zoneAt(player.x,player.z)))&&(!n.memory.lastSeen||G.time-n.memory.lastSeen.t>6))remember(n,'sawSuspicious',player.x,player.z,'comportamento suspeito');
+      if(G.weapon!=='garrote'&&dp<7.5&&player.disguise!=='guard'&&n.role!=='target'){
+        n.state='panic'; n.panicT=2.4; n.needReport=true; n.knownBX=player.x; n.knownBZ=player.z;
+        const away=Math.atan2(n.z-player.z,n.x-player.x); n.fleeX=n.x+Math.sin(away)*7; n.fleeZ=n.z+Math.cos(away)*7;
+        if(Math.random()<0.5)showSpeech(n.name,'Ele tá armado! Segurança!',2.6);
+      }
     }
   }
   if(isG&&G.mode==='playing'&&!player.dead){
@@ -1454,7 +1547,7 @@ function updateNPC(n,dt){
       if(zn.dark)rate*=0.5;
       if(n.state==='warn')rate=0; // durante o aviso quem manda é o cronômetro da abordagem
       if(rate>0){
-        const prox=clamp(1.2-dp/18,0.3,1.2);
+        const prox=clamp(1.2-dp/18,0.3,1.2)*(player.curSpeed>4.2?1.4:(player.crouch&&player.curSpeed<0.4?0.5:1));
         const persRate=(n.pers?n.pers.susRate:1)*(1+G.heat*0.08)*(1+familiarity(n,player.disguise)*0.5);
         if(n.def.enforcer&&player.disguise===n.def.enforcer&&dp<5){ n.recognition=clamp((n.recognition||0)+dt*0.2*(n.pers?n.pers.recognize:1),0,1);
           if(n.recognition>0.7&&n.state!=='question'&&n.state!=='combat'&&n.state!=='warn'){ n.state='question'; n.questionT=4; n.stateT=0;
@@ -1486,11 +1579,14 @@ function updateNPC(n,dt){
       if(!n.homeRoute)break;
       const wp=n.homeRoute[n.wp% n.homeRoute.length];
       if(n.waitT>0){ n.waitT-=dt; if(Math.random()<dt*0.1)n.yaw+= (Math.random()-0.5)*0.4; break; }
-      if(moveNPC(n,wp[0],wp[1],n.speed,dt)){ n.wp++; n.waitT=(n.def.wait||3)*(0.6+Math.random()*0.8); }
+      if(moveNPC(n,wp[0],wp[1],n.speed,dt)){ n.wp++; n.waitT=(n.def.wait||3)*(0.6+Math.random()*0.8);
+        if(!isG&&n.role!=='target'&&Math.random()<0.16){ const nb=npcs.find(o=>o!==n&&o.alive&&o.state==='routine'&&!o.def.follow&&!isGuard(o)&&dist2d(o.x,o.z,n.x,n.z)<3.2);
+          if(nb){ n.state='talk'; n.talkT=4+Math.random()*4; n.talkPartner=nb; nb.state='talk'; nb.talkT=n.talkT; nb.talkPartner=n; } } }
       break; }
-    case 'look':{ // civil curioso: olha pro barulho um instante e volta à vida
+    case 'look':{ // ouviu algo: primeiro OLHA pra origem; guarda depois vai conferir, civil volta à vida
       facePoint(n,n.lookX||n.x,n.lookZ||n.z,dt); n.lookT-=dt;
-      if(n.lookT<=0)n.state='routine'; break; }
+      if(n.lookT<=0){ if(isG&&n.pendingInv){ n.state='investigate'; n.invX=n.pendingInv.x; n.invZ=n.pendingInv.z; n.invT=0; n.stateT=0; n.pendingInv=null; }
+        else n.state='routine'; } break; }
     case 'suspicious':{ // encara por no máximo ~4s; sem motivo novo, desiste e volta ao posto
       n.stateT=(n.stateT||0)+dt; facePoint(n,player.x,player.z,dt);
       if(!isG||n.suspicion<0.18||n.stateT>4){ n.state='routine'; n.stateT=0; n.suspicion=Math.min(n.suspicion,0.3); }
@@ -1553,9 +1649,11 @@ function updateNPC(n,dt){
       const seenNow=canSee(n,player.x,player.z,22,0.1);
       if(dp>7||!seenNow)moveNPC(n,n.knownX,n.knownZ,n.speed*1.55,dt);
       else facePoint(n,player.x,player.z,dt);
-      if(seenNow&&dp<19){
+      if(seenNow){ n.aimT=(n.aimT||0)+dt; n.knownX=player.x; n.knownZ=player.z; }
+      else n.aimT=Math.max(0,(n.aimT||0)-dt*1.6); // perdeu de vista: a mira desassenta
+      if(seenNow&&dp<19&&(n.aimT||0)>0.45){ // reação humana antes do primeiro tiro
         n.shootT+=dt;
-        if(n.shootT>0.75){ n.shootT=0; guardShoot(n); }
+        if(n.shootT>(n.nextShotIn||0.8)){ n.shootT=0; n.nextShotIn=0.62+Math.random()*0.55; guardShoot(n); }
       }
       break; }
     case 'panic':{
@@ -1610,15 +1708,33 @@ function updateBodyScan(){
     }
   }
 }
+/* precisão do guarda: variável por tiro — distância, movimento do jogador,
+   postura, tempo de mira assentada e personalidade. Nunca é certeza. */
+function guardHitChance(n,dp,aimT){
+  let p=0.80*Math.exp(-dp/26);                       // perto ~0,71 · 10m ~0,54 · 18m ~0,40
+  p*=clamp(1-player.curSpeed*0.085,0.42,1);          // correndo (5,6) corta mais da metade
+  if(player.crouch)p*=0.62;                          // agachado = alvo menor
+  if(player.carrying)p*=1.12;                        // corpo no ombro = alvo lento e grande
+  p*=0.55+0.45*clamp((aimT||0)/2.2,0,1);             // primeiros tiros saem apressados; mira assenta com o tempo exposto
+  p*=(n.pers?n.pers.aggression:1)*0.92+0.08;         // agressivo acerta mais, medroso menos
+  if(player.hiddenIn)p=0;
+  return clamp(p,0.03,0.88);
+}
 function guardShoot(n){
   AudioSys.shot();
-  tracer(n.x,1.45,n.z,player.x,1.2,player.z);
   const dp=dist2d(n.x,n.z,player.x,player.z);
-  let hitP=clamp(0.85-dp*0.03,0.25,0.85);
-  if(player.crouch)hitP*=0.6; if(playerMoveMag>2)hitP*=0.75; if(player.hiddenIn)hitP=0;
+  const hitP=guardHitChance(n,dp,n.aimT||0);
   if(Math.random()<hitP){
-    const dmg=6+Math.random()*7; player.hp-=dmg; G.dmgFlash=0.85; G.shake=0.35;
+    tracer(n.x,1.45,n.z,player.x,1.2,player.z);
+    const dmg=5+Math.random()*7; player.hp-=dmg; G.dmgFlash=0.85; G.shake=0.35;
     if(player.hp<=0){ player.hp=0; player.dead=true; failMission('SILENT foi eliminado','A segurança privada foi mais rápida. Da próxima vez, não seja visto.'); }
+  } else {
+    // erro visível: o traçante passa ao lado e bate na parede/chão perto do jogador
+    const side=(Math.random()<0.5?-1:1)*(0.5+Math.random()*1.1);
+    const px=player.x+Math.cos(n.yaw)*side, pz=player.z-Math.sin(n.yaw)*side;
+    tracer(n.x,1.45,n.z,px,0.4+Math.random()*1.4,pz);
+    AudioSys.noiseBurst(0.06,0.12,3200); // estalo do tiro que passou perto
+    G.shake=Math.max(G.shake,0.12);
   }
 }
 
@@ -1681,7 +1797,7 @@ addEventListener('mousemove',e=>{
   if(G.mode!=='playing')return;
   if(G.locked||G.dragging){
     G.camYaw-=e.movementX*0.0026*G.settings.sens;
-    G.camPitch=clamp(G.camPitch+e.movementY*0.0022*G.settings.sens,-0.08,1.15);
+    G.camPitch=clamp(G.camPitch+e.movementY*0.0022*G.settings.sens,-0.85,1.15);
   }
 });
 function updatePlayer(dt){
@@ -1771,8 +1887,11 @@ function updateCamera(dt){
   for(let i=0;i<5;i++){ if(!segHitsWall(player.x,player.z,cx,cz))break; d*=0.7; cx=player.x-fx*Math.cos(G.camPitch)*d; cz=player.z-fz*Math.cos(G.camPitch)*d; cy=2.1+Math.sin(G.camPitch)*d; }
   G.shake=Math.max(0,G.shake-dt*1.8);
   const shx=(Math.random()-0.5)*G.shake*0.14, shy=(Math.random()-0.5)*G.shake*0.14;
-  camera.position.set(cx+shx,Math.max(cy,0.6)+shy,cz);
-  camera.lookAt(player.x,1.55,player.z);
+  camera.position.set(cx+shx,Math.max(cy,0.35)+shy,cz);
+  // pitch livre: camPitch baixo = câmera baixa olhando pra cima (mira sobe sem travar);
+  // camPitch alto = câmera alta olhando pra baixo. O ponto de mira acompanha.
+  const lookY=clamp(1.55+(0.32-G.camPitch)*(1.1+player.aimBlend*1.3),0.15,4.4);
+  camera.lookAt(player.x+fx*2.2,lookY,player.z+fz*2.2);
 }
 
 /* ---------------- INTERAÇÕES ---------------- */
@@ -2068,7 +2187,7 @@ function updateObjectives(){
 /* minimapa */
 const mm=$('minimap').getContext('2d');
 function drawMinimap(){
-  const W=176,H=132, sx=v=>(v+30)/60*W, sz=v=>(v+24)/44*H;
+  const W=176,H=132, B=WORLD_BOUNDS, sx=v=>(v-B.x1)/(B.x2-B.x1)*W, sz=v=>(v-B.z1)/(B.z2-B.z1)*H;
   mm.clearRect(0,0,W,H); mm.fillStyle='#0b0e12'; mm.fillRect(0,0,W,H);
   for(const zn of ZONES){ mm.fillStyle=zn.allow.length>=5?'rgba(120,140,90,0.20)':'rgba(214,69,65,0.16)';
     mm.fillRect(sx(zn.x1),sz(zn.z1),sx(zn.x2)-sx(zn.x1),sz(zn.z2)-sz(zn.z1)); }
@@ -2189,39 +2308,43 @@ const ZONES_M2=[
  {id:'vip',name:'Suíte VIP 1204',x1:-12,z1:-22,x2:12,z2:-13,allow:['suit','bellboy','guard','manager'],card:true},
  {id:'corridor',name:'Corredor dos quartos',x1:-12,z1:-13,x2:12,z2:-10,allow:['suit','bellboy','maid','guard','manager']},
  {id:'hall',name:'Hall central',x1:-12,z1:-10,x2:12,z2:2,allow:['suit','waiter','chef','guard','mechanic','bellboy','maid','manager']},
- {id:'lobby',name:'Saguão',x1:-30,z1:2,x2:30,z2:20,allow:['suit','waiter','chef','guard','mechanic','bellboy','maid','manager']}
+ {id:'spa',name:'Spa',x1:-42,z1:-4,x2:-28,z2:6,allow:['suit','maid','bellboy','guard']},
+ {id:'sauna',name:'Sauna e vestiário',x1:-42,z1:-14,x2:-28,z2:-4,allow:['suit','maid','guard']},
+ {id:'convention',name:'Centro de convenções',x1:28,z1:-4,x2:42,z2:6,allow:['suit','manager','bellboy','guard']},
+ {id:'meeting',name:'Sala de reuniões',x1:28,z1:-14,x2:42,z2:-4,allow:['manager','guard','suit']},
+ {id:'lobby',name:'Saguão',x1:-42,z1:2,x2:42,z2:20,allow:['suit','waiter','chef','guard','mechanic','bellboy','maid','manager']}
 ];
-const TRANSIT_M2=[[0,-11.5],[0,-4],[0,4],[-12,1.5],[-20,-6],[-20,6],[-12,12],[12,0.5],[12,-10],[12,9],[20,-6],[20,4],[-20,-14],[20,-14],[4,-14],[22,14]];
+const TRANSIT_M2=[[0,-11.5],[0,-4],[0,4],[-12,1.5],[-20,-6],[-20,6],[-12,12],[12,0.5],[12,-10],[12,9],[20,-6],[20,4],[-20,-14],[20,-14],[4,-14],[22,14],[-28,0],[28,0],[-35,-4],[35,-4]];
 const NPC_DEFS2=[
  {name:'Rafael Duarte',role:'target',disguise:'suit',shirt:0x2c2118,pants:0x141416,hat:'hair',hair:0x6a6258,speed:1.15,route:[[-6,-19],[5,-16.5],[0,-18.4],[-6,-19]],wait:8},
- {name:'Madame Lin Kwan',role:'target',disguise:'suit',shirt:0x5c1420,pants:0x1a1a1e,hat:'hair',hair:0x0c0c0e,speed:1.15,route:[[-20,2.3],[-16,3],[-24,-3],[-20,2.3]],wait:9},
+ {name:'Madame Lin Kwan',role:'target',disguise:'suit',shirt:0x5c1420,pants:0x1a1a1e,hat:'hair',hair:0x0c0c0e,speed:1.15,route:[[-20,2.3],[-16,3],[-22,-1],[-20,2.3]],wait:9},
  {name:'Vitor Salles',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.7,follow:'Rafael Duarte',off:[-1.5,1.1]},
  {name:'Caio Moraes',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.7,follow:'Rafael Duarte',off:[1.5,1.1]},
  {name:'Rui Barreto',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.7,follow:'Madame Lin Kwan',off:[1.6,-1.2]},
  {name:'Chefe Alda Prado',role:'guard',disguise:'guard',shirt:0x16263f,hat:'cap',speed:1.5,enforcer:'guard',route:[[16,-9],[24,-11],[20,-7],[16,-9]],wait:4},
  {name:'Fábio Reis',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-6,14],[6,14],[6,7],[-6,7],[-6,14]],wait:2},
  {name:'Lara Pinto',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-6,-11.5],[6,-11.5],[0,-4],[-6,-11.5]],wait:2},
- {name:'Hugo Prado',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-24,16],[-15,9],[-24,8],[-24,16]],wait:3},
- {name:'Nina Duarte',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[-24,3],[-15,-3],[-24,-3],[-24,3]],wait:3},
- {name:'Sérgio Vale',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[24,1],[15,-3],[24,-4],[24,1]],wait:3},
+ {name:'Hugo Prado',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-20,17],[-15,9],[-24,8],[-20,17]],wait:3},
+ {name:'Nina Duarte',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[-22,4.5],[-14,-1],[-22,-4.5],[-22,4.5]],wait:3},
+ {name:'Sérgio Vale',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[24,1],[35,-8],[24,-4],[24,1]],wait:3},
  {name:'Tomás Leal',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.4,route:[[-2.5,-15],[2.5,-15],[-2.5,-15]],wait:5},
  {name:'Concierge Otávio',role:'concierge',disguise:'bellboy',shirt:0x6e1423,hat:'cap',speed:1.3,enforcer:'bellboy',route:[[3,11],[6,15],[0,12],[3,11]],wait:5},
  {name:'Recepcionista Lia',role:'receptionist',disguise:'manager',shirt:0x24303e,hat:'hair',hair:0x3a2415,speed:1.1,route:[[-3,10.6],[-3,10.6]],wait:9},
  {name:'Recepcionista Igor',role:'receptionist',disguise:'manager',shirt:0x24303e,hat:'hair',hair:0x14100c,speed:1.1,route:[[3.5,10.6],[3.5,10.6]],wait:9},
  {name:'Gerente Vasques',role:'manager',disguise:'manager',shirt:0x2c2118,hat:'hair',hair:0x8a8578,speed:1.35,enforcer:'manager',route:[[22,1],[16,-2],[25,-4],[22,1]],wait:5},
- {name:'Mensageiro Pedro',role:'bellboy',disguise:'bellboy',shirt:0x6e1423,hat:'cap',speed:1.7,route:[[0,13],[-6,-11],[5,-16],[0,4],[0,13]],wait:3},
- {name:'Mensageira Bia',role:'bellboy',disguise:'bellboy',shirt:0x6e1423,hat:'cap',speed:1.7,route:[[5,8],[-18,-16],[18,-17],[0,13],[5,8]],wait:3},
+ {name:'Mensageiro Pedro',role:'bellboy',disguise:'bellboy',shirt:0x6e1423,hat:'cap',speed:1.7,route:[[0,13],[-35,-8],[5,-16],[0,4],[0,13]],wait:3},
+ {name:'Mensageira Bia',role:'bellboy',disguise:'bellboy',shirt:0x6e1423,hat:'cap',speed:1.7,route:[[5,8],[-18,-16],[35,2],[0,13],[5,8]],wait:3},
  {name:'Maître Dario',role:'headwaiter',disguise:'waiter',shirt:0x1c1c22,hat:'hair',hair:0x555048,speed:1.3,enforcer:'waiter',route:[[-14,-2],[-20,4],[-25,0],[-14,-2]],wait:4},
  {name:'Garçom Enzo',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x20140c,speed:1.6,route:[[-24,2],[-15,-4],[-18,4],[-24,2]],wait:3},
  {name:'Garçonete Maira',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x6e1423,speed:1.6,route:[[-15,4],[-25,-2],[-16,-5],[-15,4]],wait:3},
  {name:'Chef Laurent',role:'chef',disguise:'chef',shirt:0xf2f0ea,hat:'chef',speed:1.3,enforcer:'waiter',route:[[-24,-9],[-16,-12],[-20,-8],[-24,-9]],wait:4},
  {name:'Cozinheira Rita',role:'cook',disguise:'chef',shirt:0xd8d2c4,hat:'chef',speed:1.3,route:[[-17,-8],[-25,-12],[-17,-12],[-17,-8]],wait:4},
  {name:'Barman Caio',role:'bartender',disguise:'waiter',shirt:0x2a2a30,hat:'hair',hair:0x0e0e10,speed:1.2,route:[[-8,16.2],[-8,12],[-8,16.2]],wait:6},
- {name:'Governanta Rosa',role:'maid',disguise:'maid',shirt:0x707a84,hat:'hair',hair:0x4a3421,speed:1.4,route:[[-22,-17],[-15,-19],[-22,-20],[-22,-17]],wait:4},
+ {name:'Governanta Rosa',role:'maid',disguise:'maid',shirt:0x707a84,hat:'hair',hair:0x4a3421,speed:1.4,route:[[-22,-17],[-31,3],[-22,-20],[-22,-17]],wait:4},
  {name:'Governanta Cida',role:'maid',disguise:'maid',shirt:0x707a84,hat:'hair',hair:0x191410,speed:1.4,route:[[22,-17],[15,-19],[24,-15],[22,-17]],wait:4},
  {name:'Lavadeira Marta',role:'laundry',disguise:'maid',shirt:0x707a84,hat:'hair',hair:0x6a5136,speed:1.3,route:[[16,8],[25,12],[20,6],[16,8]],wait:4},
  {name:'Técnico Breno',role:'technician',disguise:'mechanic',shirt:0x4a5a68,hat:'cap',speed:1.3,route:[[20,16],[25,10],[15,12],[20,16]],wait:5},
- {name:'Manobrista Fred',role:'valet',disguise:'bellboy',shirt:0x243447,hat:'cap',speed:1.5,route:[[-20,12],[-25,17],[-14,16],[-20,12]],wait:4},
+ {name:'Manobrista Fred',role:'valet',disguise:'bellboy',shirt:0x243447,hat:'cap',speed:1.5,route:[[-20,12],[-20,17.5],[-14,16],[-20,12]],wait:4},
  {name:'Hóspede Jack T.',role:'guest',disguise:'suit',shirt:0x40342a,hat:'hair',hair:0x2c1c10,speed:0.9,route:[[-24,-20],[-24,-19],[-24,-20]],wait:14},
  {name:'Hóspede Sonâmbula',role:'guest',disguise:'suit',shirt:0x8a8f9a,hat:'hair',hair:0x777777,speed:0.8,route:[[-8,-11.5],[8,-11.5],[-8,-11.5]],wait:7},
  {name:'Empresária Sofia',role:'guest',disguise:'suit',shirt:0x1f3a3a,hat:'hair',hair:0x0a0a0c,speed:1.2,route:[[-4,14],[4,3],[-2,-11],[ -4,14]],wait:6},
@@ -2229,7 +2352,7 @@ const NPC_DEFS2=[
  {name:'Turista Aiko',role:'guest',disguise:'suit',shirt:0x5c2440,hat:'hair',hair:0x0e0e10,speed:1.2,route:[[-18,2],[2,15],[-8,-11],[-18,2]],wait:6},
  {name:'Jornalista Vera',role:'guest',disguise:'suit',shirt:0x2e3a2a,hat:'hair',hair:0x802020,speed:1.3,route:[[8,10],[-4,16],[6,-11],[8,10]],wait:5},
  {name:'Médico Anselmo',role:'guest',disguise:'suit',shirt:0x24303e,hat:'hair',hair:0x9a958c,speed:1.2,route:[[-3,5],[5,15],[-6,12],[-3,5]],wait:7},
- {name:'Violinista Iara',role:'guest',disguise:'suit',shirt:0x33262e,hat:'hair',hair:0x201812,speed:1.1,route:[[-9,10],[-9,14],[-9,10]],wait:10},
+ {name:'Violinista Iara',role:'guest',disguise:'suit',shirt:0x33262e,hat:'hair',hair:0x201812,speed:1.1,route:[[-10.5,12],[-10.5,15.5],[-10.5,12]],wait:10},
  {name:'Casal Ferraz A',role:'guest',disguise:'suit',shirt:0x3a2c14,hat:'hair',hair:0x4a3826,speed:1.2,route:[[4,12],[4,13.2],[4,12]],wait:8},
  {name:'Casal Ferraz B',role:'guest',disguise:'suit',shirt:0x4a1f2e,hat:'hair',hair:0x3a2a18,speed:1.2,route:[[4.8,12.6],[4.8,11.4],[4.8,12.6]],wait:8}
 ];
@@ -2246,16 +2369,19 @@ function buildWorld2(){
   floorSlab(12,-14,28,-6,0x77808a,0.05);      // segurança
   floorSlab(12,14,28,19,0x5c6250,0.05);       // sala secreta
   // paredes externas
-  addWall(0,19,56,0.4); addWall(0,-22,56,0.4); addWall(-28,-1.5,0.4,41); addWall(28,-1.5,0.4,41);
+  addWall(0,19,56,0.4); addWall(0,-22,56,0.4);
+  addWall(-28,-11.5,0.4,21); addWall(-28,10,0.4,18);
+  addWall(28,-11.5,0.4,21); addWall(28,10,0.4,18);
   // ala oeste (segmentos com vãos nas portas)
-  addWall(-20,6,16,0.4); addWall(-20,-6,16,0.4);
+  addWall(-24.5,6,7,0.4); addWall(-15.5,6,7,0.4);   // vão real da porta em x=-20
+  addWall(-24.5,-6,7,0.4); addWall(-15.5,-6,7,0.4); // vão real da porta em x=-20
   addWall(-12,-12.45,0.4,3.1); addWall(-12,-7.55,0.4,2.9);
   addWall(-12,-1.18,0.4,3.64); addWall(-12,3.67,0.4,2.66);
-  addWall(-12,10.07,0.4,2.14); addWall(-12,13.9,0.4,2.2); addWall(-12,18,0.4,2);
+  addWall(-12,10.07,0.4,2.14); addWall(-12,13.9,0.4,2.2); addWall(-12,17,0.4,4); // fecha o buraco z=15..17
   // ala leste
   addWall(12,-12.45,0.4,3.1); addWall(12,-7.55,0.4,2.9);
   addWall(12,-2.18,0.4,3.64); addWall(12,1.68,0.4,0.64); addWall(12,3,0.4,2);
-  addWall(12,7.07,0.4,2.14); addWall(12,10.9,0.4,2.2); addWall(12,16.5,0.4,5);
+  addWall(12,6,0.4,4); addWall(12,10.9,0.4,2.2); addWall(12,16.5,0.4,5); // fecha o buraco z=4..6
   addWall(15.5,-6,7,0.4); addWall(24.5,-6,7,0.4); addWall(15.5,4,7,0.4); addWall(24.5,4,7,0.4);
   addWall(16.5,14,9,0.4); addWall(25.4,14,5.2,0.4);
   // norte: quartos e suíte (frente da suíte só abre pela porta com cartão)
@@ -2269,11 +2395,10 @@ function buildWorld2(){
   addDoor(20,-6,false); addDoor(20,4,false);
   addDoor(-20,-14,false); addDoor(20,-14,false);
   const vipDoor=addDoor(4,-14,false); vipDoor.locked=true; vipDoor.cardDoor=true;
-  const offDoor=addDoor(12,0.5,true);
   for(const d of doors){ if(d.cx===12&&d.cz===-10)d.locked=true; }
   // passagem secreta da lavanderia
   const sd=addDoor(22,14,false);
-  box(1.7,2.5,0.3,new THREE.MeshStandardMaterial({color:0x5a6068,roughness:0.8}),22,1.25,14.25,null,false);
+  box(1.7,2.5,0.3,new THREE.MeshStandardMaterial({color:0x5a6068,roughness:0.8}),0.85,1.25,0.25,sd.grp,false);
   for(const it of interactables)if(it.type==='door'&&it.door===sd)it.label=()=>'Painel de manutenção (algo se move atrás dele)';
   // recepção
   addBlock(0,10,7,1,1.05,MAT.wood); box(0.5,0.3,0.3,MAT.gold,-2,1.25,10,null,false);
@@ -2287,7 +2412,7 @@ function buildWorld2(){
   box(0.2,0.85,0.2,MAT.gold,0,0.45,0,chg,false); box(1.4,0.18,1.4,MAT.gold,0,0,0,chg,false); box(0.45,0.28,0.45,MAT.gold,0,-0.2,0,chg,false);
   chandMesh=chg; chandX=-20; chandZ=0;
   // cozinha
-  addBlock(-27.2,-10,1.2,7,0.95,MAT.dark); addBlock(-20,-13.2,12,1.2,0.95,MAT.dark); addBlock(-20,-10,2.6,1.4,0.9,MAT.marble);
+  addBlock(-27.2,-10,1.2,7,0.95,MAT.dark); addBlock(-24,-13.2,4,1.2,0.95,MAT.dark); addBlock(-16,-13.2,4,1.2,0.95,MAT.dark); // balcão fora do vão da porta dos quartos addBlock(-20,-10,2.6,1.4,0.9,MAT.marble);
   // estacionamento: carros + carro de fuga
   [[-24,9],[-17,9],[-24,15]].forEach(p=>{ addBlock(p[0],p[1],4.4,1.9,0.65,new THREE.MeshStandardMaterial({color:0x232830,roughness:0.3,metalness:0.5}));
     box(2.3,0.5,1.7,MAT.dark,p[0],0.9,p[1]); });
@@ -2296,18 +2421,18 @@ function buildWorld2(){
   // suíte VIP
   addBlock(0,-20.5,4.6,1.8,0.7,new THREE.MeshStandardMaterial({color:0x6e1423,roughness:0.8})); // cama
   addBlock(-9,-16,2.6,1.2,0.9,MAT.wood); addBlock(9,-19,1.4,3.4,1.4,MAT.wood);
-  box(0.8,0.75,0.8,MAT.wood,5.6,0,-16.5); box(0.16,0.24,0.16,MAT.gold,5.6,0.85,-16.5,null,false); // mesa do uísque
+  addBlock(5.6,-16.5,0.8,0.8,0.75,MAT.wood); box(0.16,0.24,0.16,MAT.gold,5.6,0.85,-16.5,null,false); // mesa do uísque
   // quartos
-  addBlock(-20,-20,4,1.7,0.7,MAT.wood); addBlock(20,-20,4,1.7,0.7,MAT.wood); addBlock(-20,-16,3,1.2,0.9,MAT.wood); addBlock(20,-16,3,1.2,0.9,MAT.wood);
-  box(0.7,0.5,0.5,MAT.dark,-24,0.25,-19.4,null,false); // máquina de escrever do quarto 237
+  addBlock(-20,-20,4,1.7,0.7,MAT.wood); addBlock(20,-20,4,1.7,0.7,MAT.wood); addBlock(-16.5,-16,3,1.2,0.9,MAT.wood); addBlock(16.5,-16,3,1.2,0.9,MAT.wood);
+  addBlock(-24,-19.4,0.7,0.5,0.5,MAT.dark); // máquina de escrever do quarto 237
   // escritórios / segurança / lavanderia
   addBlock(20,-2,3.4,1.4,0.95,MAT.wood); addBlock(26.8,-11,1.6,4,1,MAT.dark);
-  const safe=box(0.9,1.1,0.6,MAT.dark,27.2,0.55,2.8); box(0.3,0.3,0.06,MAT.gold,27.2,0.6,2.48,null,false);
+  const safe=addBlock(27.2,2.8,0.9,0.6,1.1,MAT.dark); box(0.3,0.3,0.06,MAT.gold,27.2,0.6,2.48,null,false);
   addBlock(20,10,3,1.2,0.9,MAT.wallDark); addBlock(25,7,1.4,3,1.1,MAT.wallDark);
   // saguão: sofás, plantas, TV
   addBlock(-8,14,2.6,1,0.8,new THREE.MeshStandardMaterial({color:0x4a1f2e,roughness:0.9}));
   addBlock(8,14,2.6,1,0.8,new THREE.MeshStandardMaterial({color:0x4a1f2e,roughness:0.9}));
-  box(1.8,1.1,0.15,MAT.dark,8,1.6,18.7,null,false);
+  box(1.8,1.1,0.15,MAT.dark,8,1.9,18.8,null,false); // TV alta na parede, acima da cabeça
   // esconderijos
   addContainer(-10.8,17.8,'armário do saguão');
   addContainer(-26.8,-7.2,'armário da cozinha');
@@ -2327,7 +2452,7 @@ function buildWorld2(){
   const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xd8e2b8,size:0.07,transparent:true,opacity:0.4}));
   pts.name='dust'; worldGroup.add(pts);
-  buildMission2Extras(safe); addAmbience();
+  buildAnnex2(); buildMission2Extras(safe); addAmbience();
 }
 function buildMission2Extras(safeMesh){
   const add=(x,z,r,label,act,dur)=>{ const it={x,z,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
@@ -2381,9 +2506,13 @@ const ZONES_M3=[
  {id:'hidden',name:'Sala sem registro',x1:12,z1:-14,x2:28,z2:-8,allow:ALL_DISG},
  {id:'runway',name:'Passarela',x1:-12,z1:-8,x2:12,z2:8,allow:ALL_DISG},
  {id:'westhall',name:'Salão oeste',x1:-28,z1:8,x2:-12,z2:19,allow:ALL_DISG},
- {id:'mainhall',name:'Salão principal',x1:-30,z1:-24,x2:30,z2:20,allow:ALL_DISG}
+ {id:'wintergarden',name:'Jardim de inverno',x1:-42,z1:0,x2:-28,z2:8,allow:['suit','waiter','staff','guard','manager','model']},
+ {id:'greenhouse',name:'Estufa',x1:-42,z1:-8,x2:-28,z2:0,allow:['staff','waiter','guard','manager']},
+ {id:'lounge',name:'Lounge VIP',x1:28,z1:0,x2:42,z2:8,allow:['suit','model','guard','manager','waiter'],card:true},
+ {id:'privatebar',name:'Bar privativo',x1:28,z1:-8,x2:42,z2:0,allow:['suit','model','guard','manager','waiter'],card:true},
+ {id:'mainhall',name:'Salão principal',x1:-42,z1:-24,x2:42,z2:20,allow:ALL_DISG}
 ];
-const TRANSIT_M3=[[0,16],[-20,8],[20,8],[0,9],[-12,0],[12,0],[12,13],[-12,13],[-20,-8],[0,-8],[20,-14],[-12,-16],[12,-16],[0,-14],[-20,-14],[20,-11],[0,4],[-20,0],[20,12]];
+const TRANSIT_M3=[[0,16],[-20,8],[20,8],[0,9],[-12,0],[12,0],[12,13],[-12,13],[-20,-8],[0,-8],[20,-14],[-12,-16],[12,-16],[0,-14],[-20,-14],[20,-11],[0,4],[-20,0],[20,12],[-28,4],[28,4],[-35,0],[35,0]];
 const NPC_DEFS3=[
  // alvos (2) + guarda-costas (3)
  {name:'Vicente Saldanha',role:'target',disguise:'suit',shirt:0x2c2118,pants:0x141416,hat:'hair',hair:0x8a8578,speed:1.15,route:[[20,-2],[24,3],[8,4],[2,14],[20,-2]],wait:8},
@@ -2395,7 +2524,7 @@ const NPC_DEFS3=[
  {name:'Comandante Rocha',role:'guard',disguise:'guard',shirt:0x16263f,hat:'cap',speed:1.5,enforcer:'guard',personality:'profissional',route:[[16,-18],[24,-19.5],[20,-16],[16,-18]],wait:4},
  {name:'Fabio Nunes',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,route:[[-6,14],[6,14],[6,9],[-6,9],[-6,14]],wait:2},
  {name:'Carla Mendes',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,personality:'profissional',route:[[-6,-6],[6,-6],[6,6],[-6,6],[-6,-6]],wait:2},
- {name:'Hugo Almeida',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,personality:'agressivo',route:[[-24,12],[-16,16],[-24,16],[-24,12]],wait:3},
+ {name:'Hugo Almeida',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.6,personality:'agressivo',route:[[-24,12],[-16,16],[-20,16.5],[-24,12]],wait:3},
  {name:'Nina Ribeiro',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[-16,-12],[-4,-12],[4,-18],[-16,-12]],wait:3},
  {name:'Sergio Lopes',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[20,2],[24,-4],[16,12],[20,2]],wait:3},
  {name:'Tomas Ferreira',role:'guard',disguise:'guard',shirt:0x1d2f52,hat:'cap',speed:1.5,route:[[-24,-4],[-16,4],[-24,4],[-16,-4],[-24,-4]],wait:3},
@@ -2409,7 +2538,7 @@ const NPC_DEFS3=[
  {name:'Mia Santos',role:'model',disguise:'model',dress:true,shirt:0x2e5a4c,hat:'hair',hair:0x241a12,speed:1.3,route:[[-24,-18],[-16,-20],[-24,-20],[-24,-18]],wait:5},
  {name:'Noah Almeida',role:'model',disguise:'model',shirt:0x4a1f2e,hat:'hair',hair:0x0e0e10,speed:1.35,route:[[4,4],[4,-4],[4,4]],wait:5},
  {name:'Theo Martins',role:'model',disguise:'model',shirt:0x33262e,hat:'hair',hair:0x4a3826,speed:1.3,route:[[-16,-18],[-4,-18],[0,-10],[-16,-18]],wait:5},
- {name:'Jade Oliveira',role:'model',disguise:'model',dress:true,shirt:0x71563a,hat:'hair',hair:0x0a0a0c,speed:1.3,route:[[20,-4],[24,2],[16,0],[20,-4]],wait:5},
+ {name:'Jade Oliveira',role:'model',disguise:'model',dress:true,shirt:0x71563a,hat:'hair',hair:0x0a0a0c,speed:1.3,route:[[20,-4],[35,-4],[16,0],[20,-4]],wait:5},
  // produção / funcionários do evento (6) + equipe de palco (5)
  {name:'Produtor Caio Mendes',role:'producer',disguise:'staff',shirt:0x27313d,hat:'cap',speed:1.4,enforcer:'staff',route:[[20,14.5],[16,16],[24,10],[20,14.5]],wait:4},
  {name:'Assistente Livia',role:'staff',disguise:'staff',shirt:0x27313d,hat:'hair',hair:0x5a3a1a,speed:1.5,route:[[4,12],[-4,16],[4,16],[4,12]],wait:3},
@@ -2426,7 +2555,7 @@ const NPC_DEFS3=[
  {name:'Helena Vaz',role:'manager',disguise:'manager',shirt:0x4a1f2e,hat:'hair',hair:0x3a2a18,speed:1.4,enforcer:'manager',personality:'desconfiado',route:[[-4,14],[6,12],[0,17],[-4,14]],wait:5},
  {name:'Marcelo Luz',role:'manager',disguise:'manager',shirt:0x2c2118,hat:'hair',hair:0x14100c,speed:1.35,route:[[18,-2],[24,4],[18,4],[18,-2]],wait:5},
  // garçons (4) + chefs (2) + barman (1) + recepcionista (1)
- {name:'Lucas Prado',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x20140c,speed:1.6,route:[[-24,0],[-16,-4],[-20,4],[-24,0]],wait:3},
+ {name:'Lucas Prado',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x20140c,speed:1.6,route:[[-24,0],[-35,4],[-20,4],[-24,0]],wait:3},
  {name:'Sofia Mendes',role:'waiter',disguise:'waiter',dress:true,shirt:0xe8e4da,hat:'hair',hair:0x6a5136,speed:1.6,route:[[-18,2],[-26,-2],[-18,-6],[-18,2]],wait:3},
  {name:'Diego Luz',role:'waiter',disguise:'waiter',shirt:0xe8e4da,hat:'hair',hair:0x0e0e10,speed:1.6,route:[[20,0],[16,-4],[24,4],[20,0]],wait:3},
  {name:'Clara Santos',role:'waiter',disguise:'waiter',dress:true,shirt:0xe8e4da,hat:'hair',hair:0x3a2415,speed:1.6,route:[[4,14],[-6,16],[0,10],[4,14]],wait:3},
@@ -2435,13 +2564,13 @@ const NPC_DEFS3=[
  {name:'Barman Otavio',role:'bartender',disguise:'waiter',shirt:0x2a2a30,hat:'hair',hair:0x0e0e10,speed:1.2,route:[[24,5.5],[24,4],[24,5.5]],wait:6},
  {name:'Recepcionista Lia',role:'receptionist',disguise:'manager',shirt:0x24303e,hat:'hair',hair:0x3a2415,speed:1.1,route:[[-3.5,17],[-3.5,17]],wait:9},
  // convidados da alta sociedade (12)
- {name:'Jorge Antunes',role:'guest',disguise:'suit',shirt:0x2e3a2a,hat:'hair',hair:0x4a3826,speed:1.2,personality:'indiferente',route:[[-20,12],[-16,10],[-22,16],[-20,12]],wait:6},
+ {name:'Jorge Antunes',role:'guest',disguise:'suit',shirt:0x2e3a2a,hat:'hair',hair:0x4a3826,speed:1.2,personality:'indiferente',route:[[-20,12],[-16,10],[-19,16],[-20,12]],wait:6},
  {name:'Beatriz Lima',role:'guest',disguise:'suit',dress:true,shirt:0x5c2440,hat:'hair',hair:0x0e0e10,speed:1.2,route:[[6,15],[-4,11],[2,17],[6,15]],wait:6},
  {name:'Dora Carvalho',role:'guest',disguise:'suit',dress:true,shirt:0x1f3a3a,hat:'hair',hair:0x9a958c,speed:1.2,personality:'desconfiado',route:[[-7.5,0],[-7.5,5],[-6,-3],[-7.5,0]],wait:6},
  {name:'Andre Ferraz',role:'guest',disguise:'suit',shirt:0x243447,hat:'hair',hair:0x6a5136,speed:1.2,route:[[7.5,3],[7.5,-3],[6,5],[7.5,3]],wait:5},
  {name:'Gabi Nunes',role:'guest',disguise:'suit',dress:true,shirt:0x8a1f3d,hat:'hair',hair:0x5a3a1a,speed:1.25,personality:'curioso',route:[[2,10],[8,14],[-2,13],[2,10]],wait:5},
  {name:'Sara Haddad',role:'guest',disguise:'suit',dress:true,shirt:0x71563a,hat:'hair',hair:0x101010,speed:1.2,route:[[-22,14],[-14,12],[-18,17],[-22,14]],wait:6},
- {name:'Omar Farouk',role:'guest',disguise:'suit',shirt:0x3a2c14,hat:'hair',hair:0x14100c,speed:1.2,personality:'desconfiado',route:[[14,-2],[20,5],[24,-5],[14,-2]],wait:6},
+ {name:'Omar Farouk',role:'guest',disguise:'suit',shirt:0x3a2c14,hat:'hair',hair:0x14100c,speed:1.2,personality:'desconfiado',route:[[14,-2],[35,4],[24,-5],[14,-2]],wait:6},
  {name:'Celia Prado',role:'guest',disguise:'suit',dress:true,shirt:0x4a1f2e,hat:'hair',hair:0x3a2a18,speed:1.2,route:[[-4,-2],[5,1],[0,6],[-4,-2]],wait:6},
  {name:'Ivan Petrov',role:'guest',disguise:'suit',shirt:0x2c3038,hat:'hair',hair:0xb8a888,speed:1.2,personality:'profissional',route:[[-16,14],[-22,10],[-14,17],[-16,14]],wait:7},
  {name:'Paola Ricci',role:'guest',disguise:'suit',dress:true,shirt:0x2e5a4c,hat:'hair',hair:0x241a12,speed:1.2,route:[[22,-3],[18,1],[25,2],[22,-3]],wait:6},
@@ -2465,7 +2594,9 @@ function buildWorld3(){
   floorSlab(-28,8,-12,19,0xb9a888,0.05);       // salão oeste
   floorSlab(12,8,28,19,0x6f6a5e,0.05);         // produção
   // paredes externas
-  addWall(0,19,56,0.4); addWall(0,-22,56,0.4); addWall(-28,-1.5,0.4,41); addWall(28,-1.5,0.4,41);
+  addWall(0,19,56,0.4); addWall(0,-22,56,0.4);
+  addWall(-28,-9.5,0.4,25); addWall(-28,12,0.4,14);
+  addWall(28,-9.5,0.4,25); addWall(28,12,0.4,14);
   // horizontais z=-8 (com portas em -20 e 0; leste fechada — a sala secreta só abre pelo painel)
   addWall(-25,-8,6,0.4); addWall(-15,-8,6,0.4); addWall(-6.5,-8,11,0.4); addWall(6.5,-8,11,0.4); addWall(20,-8,16,0.4);
   // horizontais z=8 (só alas laterais; o centro é a boca da passarela)
@@ -2485,7 +2616,7 @@ function buildWorld3(){
   for(const d of doors){ if(d.cx===12&&d.cz===-16)d.locked=true; }
   // painel secreto: segurança privada → sala sem registro
   const sd=addDoor(20,-14,false);
-  box(1.7,2.5,0.3,MAT.wallDark,20,1.25,-14.25,null,false);
+  box(1.7,2.5,0.3,MAT.wallDark,0.85,1.25,-0.25,sd.grp,false);
   for(const it of interactables)if(it.type==='door'&&it.door===sd)it.label=()=>'Painel de aço (algo se move atrás dele)';
   // ---- passarela: boca de cena, cadeiras da plateia e lustre ----
   box(5.4,0.16,0.5,MAT.gold,0,0.08,-8.6,null,false); box(5.4,0.16,0.5,MAT.gold,0,0.08,8.6,null,false);
@@ -2499,25 +2630,25 @@ function buildWorld3(){
   // recepção do tapete vermelho
   addBlock(0,18,5,0.9,1.05,MAT.wood); box(0.5,0.3,0.3,MAT.gold,-1.5,1.25,18,null,false);
   // telão do salão
-  box(3.4,1.7,0.15,MAT.dark,0,1.9,18.75,null,false);
+  box(3.4,1.7,0.15,MAT.dark,0,2.3,18.8,null,false); // telão alto, acima da cabeça
   // ---- área VIP: bar, sofás e mesa do champanhe ----
   addBlock(25.8,5,3,1.2,1.05,MAT.wood); box(0.16,0.24,0.16,MAT.gold,24,1.2,5,null,false);
   addBlock(15.5,-6.5,2.4,1,0.8,MAT.red); addBlock(26.8,-3,1,3,0.8,MAT.red);
-  box(0.8,0.75,0.8,MAT.wood,24,0,2.2); box(0.16,0.22,0.16,MAT.gold,24,0.85,2.2,null,false); // mesinha do champanhe de Saldanha
+  addBlock(24,2.2,0.8,0.8,0.75,MAT.wood); box(0.16,0.22,0.16,MAT.gold,24,0.85,2.2,null,false); // mesinha do champanhe de Saldanha
   // ---- camarins: espelhos, mesas e cabides ----
   addBlock(-24,-21,3,1,0.9,MAT.wood); addBlock(-18,-21,3,1,0.9,MAT.wood); addBlock(-27.2,-14,1.2,5,1.1,MAT.dark);
-  box(0.7,0.5,0.5,MAT.dark,-22.5,0.25,-19.2,null,false); box(0.14,0.2,0.14,MAT.gold,-22.5,0.6,-19.2,null,false); // bebida de Camille
+  addBlock(-22.5,-19.2,0.7,0.5,0.5,MAT.dark); box(0.14,0.2,0.14,MAT.gold,-22.5,0.6,-19.2,null,false); // bebida de Camille
   // ---- bastidores: araras de roupas e caixas de figurino ----
-  addBlock(-6,-21,3,1.2,1.2,MAT.dark); addBlock(6,-21,3,1.2,1.2,MAT.dark); addBlock(-10,-10,2,1.4,1,MAT.wood); addBlock(10,-17,1.6,2.4,1.1,MAT.wood);
+  addBlock(-6,-21,3,1.2,1.2,MAT.dark); addBlock(6,-21,3,1.2,1.2,MAT.dark); addBlock(-10,-10,2,1.4,1,MAT.wood); addBlock(8,-17,1.6,2.4,1.1,MAT.wood);
   // ---- catering: balcões e ilha ----
-  addBlock(-27.2,0,1.2,7,0.95,MAT.dark); addBlock(-20,-7.2,12,1.2,0.95,MAT.dark); addBlock(-20,0,2.6,1.4,0.9,MAT.marble);
+  addBlock(-27.2,-2.5,1.2,3,0.95,MAT.dark); addBlock(-27.2,6.8,1.2,1.6,0.95,MAT.dark); addBlock(-24,-7.2,4,1.2,0.95,MAT.dark); addBlock(-16,-7.2,4,1.2,0.95,MAT.dark); // balcões fora dos vãos addBlock(-20,0,2.6,1.4,0.9,MAT.marble);
   // ---- segurança privada: mesa, terminal e cofre ----
   addBlock(20,-19,3.4,1.4,0.95,MAT.wood);
-  const safe=box(0.9,1.1,0.6,MAT.dark,27.2,0.55,-20.5); box(0.3,0.3,0.06,MAT.gold,27.2,0.6,-20.18,null,false);
+  const safe=addBlock(27.2,-20.5,0.9,0.6,1.1,MAT.dark); box(0.3,0.3,0.06,MAT.gold,27.2,0.6,-20.18,null,false);
   // ---- produção: mesas, caixas e cabine do DJ ----
   addBlock(20,12,3.4,1.4,0.95,MAT.wood); addBlock(25,17,1.4,3,1.1,MAT.wallDark); addBlock(15,17.5,2.4,1.2,1,MAT.dark);
   // ---- salão oeste: estátua e a limusine de fuga ----
-  addBlock(-20,10,1,1,2.3,MAT.gold);
+  addBlock(-17,10,1,1,2.3,MAT.gold); // estátua longe da porta
   addBlock(-24,16.5,4.6,2,0.65,new THREE.MeshStandardMaterial({color:0x14161c,roughness:0.2,metalness:0.7}));
   box(2.4,0.55,1.8,new THREE.MeshStandardMaterial({color:0x1d2129,roughness:0.18,metalness:0.7}),-24,0.9,16.5);
   box(3.6,0.06,2.6,MAT.red,-24,0.06,13.6,null,false); // tapete até a limusine
@@ -2541,7 +2672,7 @@ function buildWorld3(){
   const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf0d9a8,size:0.07,transparent:true,opacity:0.45}));
   pts.name='dust'; worldGroup.add(pts);
-  buildMission3Extras(safe); addAmbience();
+  buildAnnex3(); buildMission3Extras(safe); addAmbience();
 }
 function buildMission3Extras(safeMesh){
   const add=(x,z,r,label,act,dur)=>{ const it={x,z,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
@@ -2629,9 +2760,9 @@ function teardownWorld(){
 function resetMission(n){
   G.mission=n; const cfg=MISSION_CFG[n];
   teardownWorld();
-  if(n===1){ ZONES=ZONES_M1; TRANSIT=TRANSIT_M1; buildWorld(); buildNPCs(NPC_DEFS); }
-  else if(n===2){ ZONES=ZONES_M2; TRANSIT=TRANSIT_M2; buildWorld2(); buildNPCs(NPC_DEFS2); }
-  else { ZONES=ZONES_M3; TRANSIT=TRANSIT_M3; buildWorld3(); buildNPCs(NPC_DEFS3); }
+  if(n===1){ ZONES=ZONES_M1; TRANSIT=TRANSIT_M1; WORLD_BOUNDS={x1:-34,z1:-24,x2:34,z2:20}; buildWorld(); buildNPCs(NPC_DEFS); }
+  else if(n===2){ ZONES=ZONES_M2; TRANSIT=TRANSIT_M2; WORLD_BOUNDS={x1:-42,z1:-22,x2:42,z2:19}; buildWorld2(); buildNPCs(NPC_DEFS2); }
+  else { ZONES=ZONES_M3; TRANSIT=TRANSIT_M3; WORLD_BOUNDS={x1:-42,z1:-22,x2:42,z2:19}; buildWorld3(); buildNPCs(NPC_DEFS3); }
   for(const zn of ZONES)delete zn.dark;
   G.time=0; G.alert=0; G.alertHold=0; G.detections=0; G.bodiesFound=0; G.nonTargetKills=0; G.accidents=0; G.spotted=0;
   G.coins=3; G.bottles=2; G.poison=1; G.ammo={pistol:12,rifle:24}; G.weapon='garrote';
@@ -2947,7 +3078,7 @@ addEventListener('pointermove',e=>{
   if(lookPid!==null&&e.pointerId===lookPid&&G.mode==='playing'){
     const s=(G.settings.touchSens||1);
     G.camYaw-=(e.clientX-lastTX)*0.0075*s;
-    G.camPitch=clamp(G.camPitch+(e.clientY-lastTY)*0.0058*s,-0.08,1.15);
+    G.camPitch=clamp(G.camPitch+(e.clientY-lastTY)*0.0058*s,-0.85,1.15);
     lastTX=e.clientX; lastTY=e.clientY;
   }
 });

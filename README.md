@@ -8,9 +8,9 @@ Jogo de stealth em terceira pessoa no navegador, inspirado nos clássicos do gê
 
 Missões jogáveis:
 
-- **Missão 01 — THE INVITATION:** mansão, 25 NPCs nomeados, 7 guardas em patrulha, disfarces, sistema de suspeita/alerta, corpos e esconderijos.
-- **Missão 02 — THE LAST CHECK-IN:** hotel, cerca de 40 NPCs, 2 alvos, suíte VIP com cartão de acesso e 7 câmeras.
-- **Missão 03 — RED CARPET:** gala, 55 NPCs, 12 guardas, 2 alvos, área VIP com passe dourado, 8 câmeras e fuga de limusine.
+- **Missão 01 — THE INVITATION:** mansão expandida (biblioteca, sala de troféus, lavanderia e despensa), 25 NPCs nomeados, 7 guardas em patrulha, disfarces, sistema de suspeita/alerta, corpos e esconderijos.
+- **Missão 02 — THE LAST CHECK-IN:** hotel expandido (spa, sauna/vestiário, centro de convenções e sala de reuniões), cerca de 40 NPCs, 2 alvos, suíte VIP com cartão de acesso e 7 câmeras.
+- **Missão 03 — RED CARPET:** gala expandida (jardim de inverno, estufa, lounge VIP e bar privativo), 55 NPCs, 12 guardas, 2 alvos, área VIP com passe dourado, 8 câmeras e fuga de limusine.
 
 Em desenvolvimento:
 
@@ -32,7 +32,7 @@ Abra o link acima ou rode localmente (veja abaixo). Entre na missão, leia o bri
 - **Q** — moeda de distração · **V** — garrafa arremessável
 - **I / TAB** — inventário / objetivos
 
-Guardas enxergam dentro de um cone de visão e paredes bloqueiam a vista. Entrar em área VIP ou restrita com o disfarce errado não vira tiroteio na hora: o guarda aborda, avisa com fala na tela e dá um prazo para sair — obedecer encerra o assunto, insistir (ou sacar uma arma) escala para combate. Civis que notam algo estranho olham, fogem ou avisam a segurança; quem investiga vai ao ponto da evidência, procura por um tempo limitado e desiste se você quebrar a linha de visão.
+Guardas enxergam dentro de um cone de visão e paredes bloqueiam a vista. Em combate, a precisão deles varia com distância, seu movimento, postura e tempo de exposição — correr, agachar e quebrar a linha de visão fazem os tiros errarem de verdade. Entrar em área VIP ou restrita com o disfarce errado não vira tiroteio na hora: o guarda aborda, avisa com fala na tela e dá um prazo para sair — obedecer encerra o assunto, insistir (ou sacar uma arma) escala para combate. Civis que notam algo estranho olham, fogem ou avisam a segurança; quem investiga vai ao ponto da evidência, procura por um tempo limitado e desiste se você quebrar a linha de visão.
 
 ### Celular
 
