@@ -1,0 +1,67 @@
+# PROJECT SILENT: THE ART OF ASSASSINATION
+
+Jogo de stealth em terceira pessoa no navegador, inspirado nos clássicos do gênero: infiltre-se, observe as rotas, troque de disfarce, elimine os alvos sem levantar suspeita — ou assuma o barulho e arque com as consequências.
+
+**Jogue agora:** https://muse.ai/s/project-silent-xwe7lxhf5hxfxc0/OiKjZrULg1pmm1vziibsb7PNNaw4RaSj0Ca4iFYNU60
+
+## Estado do jogo
+
+Missões jogáveis:
+
+- **Missão 01 — THE INVITATION:** mansão, 25 NPCs nomeados, 7 guardas em patrulha, disfarces, sistema de suspeita/alerta, corpos e esconderijos.
+- **Missão 02 — THE LAST CHECK-IN:** hotel, cerca de 40 NPCs, 2 alvos, suíte VIP com cartão de acesso e 7 câmeras.
+- **Missão 03 — RED CARPET:** gala, 55 NPCs, 12 guardas, 2 alvos, área VIP com passe dourado, 8 câmeras e fuga de limusine.
+
+Em desenvolvimento:
+
+- **Missões 04–08:** seladas por enquanto, em construção.
+
+Sistemas já implementados: arsenal (garrote, pistola silenciada e fuzil, com munição limitada), itens (moedas, garrafa arremessável, veneno e chave-mestra), armadilhas ambientais (lustres, gás, painel elétrico, interruptores, rádio/TV de distração, cofre, computadores, passagem secreta), câmeras que podem ser desativadas, hackeadas ou destruídas, áreas VIP com seguranças que reconhecem disfarces, salvamento de campanha e melhores avaliações no navegador, e suporte completo a mobile.
+
+## Como jogar
+
+Abra o link acima ou rode localmente (veja abaixo). Entre na missão, leia o briefing e os objetivos, e complete os alvos antes de escapar.
+
+### Teclado e mouse
+
+- **WASD** — mover (relativo à câmera)
+- **Mouse** — câmera; clique para atirar com o mouse travado, ou **X**
+- **SHIFT** — correr (faz barulho — guardas ouvem)
+- **C / CTRL** — agachar (mais lento, muito menos visível)
+- **1 / 2 / 3** — trocar de arma (garrote, pistola silenciada, fuzil)
+- **Q** — moeda de distração · **V** — garrafa arremessável
+- **I / TAB** — inventário / objetivos
+
+Guardas enxergam dentro de um cone de visão e paredes bloqueiam a vista. A barra de detecção enche quando alguém te observa fazendo algo errado: área restrita com o disfarce errado, agachado colado num guarda, carregando um corpo ou sendo reconhecido por quem conhece o dono da roupa.
+
+### Celular
+
+Jogue em **paisagem**: joystick dinâmico no polegar esquerdo (empurre até a borda para correr), câmera ao arrastar o lado direito da tela e botões de ação completos à direita — usar, eliminar, atirar, arma, corpo, moeda, garrafa, agachar e correr, além de inventário, objetivos e tela cheia com trava de orientação. O jogo pausa sozinho se você trocar de aplicativo.
+
+## Tecnologias
+
+- HTML, CSS e JavaScript puro, sem etapa de build
+- [Three.js](https://threejs.org/) para o 3D, com geometria e texturas procedurais geradas em código
+- Física e colisão próprias (AABB), sem motor de física externo
+- Roda direto no navegador, no computador e no celular
+
+## Rodando localmente
+
+Clone o repositório e sirva a pasta com qualquer servidor estático, por exemplo:
+
+```bash
+git clone https://github.com/Castro7-7/project-silent.git
+cd project-silent
+python3 -m http.server 8000
+```
+
+Depois abra `http://localhost:8000` no navegador.
+
+## Estrutura
+
+- `index.html` — o jogo inteiro (missões, sistemas, HUD e controles)
+- `assets/three.min.js` — biblioteca Three.js vendorizada
+
+---
+
+Projeto em desenvolvimento ativo. Feedback e ideias são bem-vindos nas issues.
