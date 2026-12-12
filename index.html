@@ -112,6 +112,12 @@
       .setrow label{font-size:.95rem}
       .setrow select,.setrow input[type=range]{accent-color:var(--gold)}
       .setrow select{background:#14161a;color:var(--ink);border:1px solid var(--line);padding:.3rem .6rem}
+      .saveiro-music{border:1px solid rgba(255,42,122,.45);background:linear-gradient(135deg,rgba(255,42,122,.12),rgba(34,211,238,.07));padding:.85rem 1rem;margin:1rem 0;text-align:left}
+      .saveiro-music h3{color:#ff7aa8!important;margin:0 0 .35rem!important}
+      .saveiro-music p{margin:.25rem 0 .7rem;color:#cfccc2;line-height:1.5;font-size:.92rem}
+      .saveiro-music .btn{min-height:48px;width:100%}
+      .saveiro-music-status{display:block;margin-top:.55rem;color:var(--ink-dim);font-size:.86rem;line-height:1.4;overflow-wrap:anywhere}
+      .setrow .saveiro-music-status{margin-top:.25rem}
       .stats{display:grid;grid-template-columns:1fr auto;gap:.45rem 1.4rem;text-align:left;margin:1.2rem 0;font-size:1rem}
       .stats dt{color:var(--ink-dim)} .stats dd{margin:0;font-weight:600;text-align:right}
       #endRating{font-family:'Cinzel',serif;font-size:clamp(1.5rem,5vw,2.2rem);color:var(--gold);letter-spacing:.06em}
@@ -475,6 +481,12 @@
         <div class="cols">
           <div>
             <div id="briefSummary" style="border:1px solid var(--gold);background:rgba(201,168,106,.08);padding:.8rem 1rem;line-height:1.65;margin-bottom:1rem"></div>
+            <div class="saveiro-music" id="briefSaveiroMusic" style="display:none">
+              <h3>Saveiro vermelha do paredão</h3>
+              <p>Por padrão toca uma batida funk original gerada pelo jogo. Se quiser, carregue um MP3 do seu aparelho: ele toca em loop na Saveiro, com câmera, cones, luzes e dança tremendo no grave. O arquivo fica só neste aparelho/navegador e não é enviado para o jogo.</p>
+              <button class="btn" type="button" data-saveiro-music>Carregar minha música (Saveiro)</button>
+              <span class="saveiro-music-status" data-saveiro-music-status>Batida funk procedural ativa.</span>
+            </div>
             <div id="briefBody"></div>
             <h3>Objetivos</h3>
             <ul id="briefObjectives"></ul>
@@ -626,6 +638,10 @@
           <input type="range" id="setVol" min="0" max="100" value="55" /></div>
         <div class="setrow"><label for="setMute">Silenciar tudo</label>
           <input type="checkbox" id="setMute" /></div>
+        <div class="setrow"><div><label>Música da Saveiro (Missão 06)</label>
+          <span class="saveiro-music-status" data-saveiro-music-status>Batida funk procedural ativa. Um MP3 carregado fica só neste aparelho.</span></div>
+          <button class="btn small" type="button" data-saveiro-music>Carregar minha música (Saveiro)</button></div>
+        <input type="file" id="saveiroMusicFile" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden />
         <div class="setrow"><label for="setCam">Câmera segue o personagem</label>
           <input type="checkbox" id="setCam" checked /></div>
         <div class="setrow"><label for="setTouchSens">Sensibilidade do toque (celular)</label>
@@ -691,8 +707,42 @@ const fmtTime=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padSt
    Regra desta versão: nenhum som estridente. Compressor no master segura
    qualquer pico, ondas quadradas viram triangulares, volumes são baixos e
    todo som tem ataque suave (sem clique). Alerta = pulso grave curto. */
+
+/* ---- Saveiro / LOW RIDE: análise de grave e tremor sincronizado ----
+   Funções puras para poder testar com sinal sintético, sem depender de um
+   arquivo comercial. O MP3 do jogador nunca sai do aparelho: ele é tocado
+   por um <audio> local e analisado aqui; no link público, a fonte padrão é
+   uma batida funk original sintetizada por Web Audio. */
+function saveiroBassEnergy(freqData,sampleRate,fftSize){
+  if(!freqData||!freqData.length)return 0;
+  const binHz=(sampleRate||48000)/Math.max(32,fftSize||1024);
+  const lo=Math.max(1,Math.floor(24/binHz)), hi=Math.min(freqData.length-1,Math.ceil(165/binHz));
+  let sum=0,peak=0,count=0;
+  for(let i=lo;i<=hi;i++){ const v=(freqData[i]||0)/255; sum+=v*v; peak=Math.max(peak,v); count++; }
+  if(!count)return 0;
+  return clamp(Math.sqrt(sum/count)*1.28+peak*0.22,0,1);
+}
+function saveiroDistanceFactor(distance){
+  const d=Math.max(0,Number(distance)||0);
+  return Math.pow(clamp(1-d/40,0,1),1.32);
+}
+function saveiroBeatLevel(bass,pulse,distance,volume,muted){
+  if(muted)return 0;
+  const audible=Math.sqrt(clamp(volume===undefined?0.55:volume,0,1));
+  return clamp((clamp(bass||0,0,1)*0.78+clamp(pulse||0,0,1)*0.42)*saveiroDistanceFactor(distance)*audible,0,1);
+}
+function saveiroEnvelope(prev,target,dt){
+  const rate=target>prev?18:6.5;
+  return lerp(prev||0,target||0,1-Math.exp(-Math.max(0,dt||0)*rate));
+}
+function updateSaveiroMusicStatus(text){
+  document.querySelectorAll('[data-saveiro-music-status]').forEach(el=>{ el.textContent=text; });
+}
 const AudioSys={
-  ctx:null,master:null,ambientGain:null,murmurGain:null,tensionGain:null,started:false,muted:false,musicT:2,musicStep:0,
+  ctx:null,master:null,ambientGain:null,murmurGain:null,tensionGain:null,started:false,muted:false,musicT:2,musicStep:0,noiseBuffer:null,
+  saveiroInput:null,saveiroAnalyser:null,saveiroDistanceGain:null,saveiroFreq:null,saveiroAudioEl:null,saveiroMediaSource:null,
+  saveiroSourceType:'procedural',saveiroFileName:'',saveiroObjectUrl:'',saveiroPendingBlob:null,saveiroPendingName:'',
+  saveiroBass:0,saveiroPulse:0,saveiroBeat:0,saveiroDistance:1,saveiroPhase:0,saveiroStep:0,saveiroNextTime:0,saveiroLastBass:0,
   init(){ if(this.started)return; try{
     this.ctx=new (window.AudioContext||window.webkitAudioContext)();
     const comp=this.ctx.createDynamicsCompressor();
@@ -700,12 +750,13 @@ const AudioSys={
     comp.connect(this.ctx.destination); this.comp=comp;
     this.master=this.ctx.createGain(); this.master.connect(comp);
     this.setVolume(G.settings.vol);
+    this.setupSaveiroGraph();
     // ambiente: acorde grave bem baixo, filtrado
     const pad=this.ctx.createGain(); pad.gain.value=0.020; pad.connect(this.master); this.ambientGain=pad;
     const pf=this.ctx.createBiquadFilter(); pf.type='lowpass'; pf.frequency.value=420; pf.connect(pad);
     [55,82.4,110,164.8].forEach(f=>{const o=this.ctx.createOscillator();o.type='sine';o.frequency.value=f;const g=this.ctx.createGain();g.gain.value=0.22;o.connect(g);g.connect(pf);o.start();});
     // murmúrio de festa: ruído muito filtrado, quase só presença
-    const nb=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate); const d=nb.getChannelData(0);
+    const nb=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate); this.noiseBuffer=nb; const d=nb.getChannelData(0);
     let last=0; for(let i=0;i<d.length;i++){ const w=Math.random()*2-1; last=(last+0.04*w)/1.04; d[i]=last*3.2; }
     const noise=this.ctx.createBufferSource(); noise.buffer=nb; noise.loop=true;
     const nf=this.ctx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=520; nf.Q.value=0.45;
@@ -720,9 +771,192 @@ const AudioSys={
   }catch(e){} },
   setVolume(v){ this.muted=!!G.settings.mute; if(this.master)this.master.gain.setTargetAtTime(this.muted?0:clamp(v,0,1)*0.52,this.ctx.currentTime,0.05); },
   setTension(t){ if(this.tensionGain)this.tensionGain.gain.setTargetAtTime(t*0.055,this.ctx.currentTime,0.5); },
+  setupSaveiroGraph(){
+    if(!this.ctx||this.saveiroAnalyser)return;
+    this.saveiroInput=this.ctx.createGain(); this.saveiroInput.gain.value=0.82;
+    this.saveiroAnalyser=this.ctx.createAnalyser();
+    this.saveiroAnalyser.fftSize=1024; this.saveiroAnalyser.smoothingTimeConstant=0.58;
+    this.saveiroDistanceGain=this.ctx.createGain(); this.saveiroDistanceGain.gain.value=0.08;
+    this.saveiroInput.connect(this.saveiroAnalyser);
+    this.saveiroAnalyser.connect(this.saveiroDistanceGain);
+    this.saveiroDistanceGain.connect(this.master);
+    this.saveiroFreq=new Uint8Array(this.saveiroAnalyser.frequencyBinCount);
+    if(this.saveiroPendingBlob)this.attachSaveiroBlob(this.saveiroPendingBlob,this.saveiroPendingName,false);
+  },
+  saveiroStatusText(){
+    if(this.saveiroSourceType==='file'&&this.saveiroFileName)
+      return 'Sua música está na Saveiro: '+this.saveiroFileName+' — arquivo local neste aparelho, em loop na Missão 06.';
+    return 'Batida funk procedural ativa. Carregue um MP3 para tocar a sua música só neste aparelho.';
+  },
+  refreshSaveiroStatus(){ updateSaveiroMusicStatus(this.saveiroStatusText()); },
+  ensureSaveiroAudioElement(){
+    if(this.saveiroAudioEl)return this.saveiroAudioEl;
+    const el=document.createElement('audio');
+    el.loop=true; el.preload='auto'; el.playsInline=true;
+    el.addEventListener('error',()=>{
+      if(this.saveiroSourceType!=='file')return;
+      this.saveiroSourceType='procedural'; this.saveiroFileName='';
+      updateSaveiroMusicStatus('Não consegui tocar esse arquivo. Voltei para a batida funk procedural.');
+      this.syncSaveiroPlayback();
+    });
+    this.saveiroAudioEl=el;
+    return el;
+  },
+  attachSaveiroBlob(blob,name,announce){
+    if(!blob)return false;
+    this.saveiroPendingBlob=blob; this.saveiroPendingName=name||'música local';
+    if(!this.started){ this.saveiroSourceType='file'; this.saveiroFileName=this.saveiroPendingName; this.refreshSaveiroStatus(); return true; }
+    const el=this.ensureSaveiroAudioElement();
+    if(this.saveiroObjectUrl)URL.revokeObjectURL(this.saveiroObjectUrl);
+    this.saveiroObjectUrl=URL.createObjectURL(blob);
+    el.src=this.saveiroObjectUrl; el.loop=true;
+    if(!this.saveiroMediaSource){
+      this.saveiroMediaSource=this.ctx.createMediaElementSource(el);
+      this.saveiroMediaSource.connect(this.saveiroInput);
+    }
+    this.saveiroSourceType='file'; this.saveiroFileName=name||'música local';
+    this.saveiroStep=0; this.saveiroNextTime=0;
+    this.refreshSaveiroStatus();
+    this.syncSaveiroPlayback();
+    return true;
+  },
+  async loadSaveiroFile(file){
+    if(!file)return false;
+    if(file.size>28*1024*1024){
+      updateSaveiroMusicStatus('Arquivo grande demais para guardar neste navegador (máximo 28 MB). A batida procedural continua ativa.');
+      return false;
+    }
+    this.init();
+    if(this.ctx&&this.ctx.state==='suspended')try{ await this.ctx.resume(); }catch(e){}
+    const ok=this.attachSaveiroBlob(file,file.name||'música local',true);
+    if(ok){
+      this.saveSaveiroFileLocal(file);
+      updateSaveiroMusicStatus('Sua música está na Saveiro: '+(file.name||'música local')+' — fica só neste aparelho e toca em loop na Missão 06.');
+    }
+    return ok;
+  },
+  saveiroDb(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){ reject(new Error('IndexedDB indisponível')); return; }
+      const req=indexedDB.open('project-silent-local',1);
+      req.onupgradeneeded=()=>{ req.result.createObjectStore('media'); };
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+  },
+  async saveSaveiroFileLocal(file){
+    try{
+      const db=await this.saveiroDb();
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction('media','readwrite');
+        tx.objectStore('media').put({blob:file,name:file.name||'música local',type:file.type||'audio/mpeg',savedAt:Date.now()},'saveiroMusic');
+        tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+      });
+      db.close();
+    }catch(e){ /* sessão atual continua tocando; só não persiste */ }
+  },
+  async restoreSaveiroFileLocal(){
+    try{
+      const db=await this.saveiroDb();
+      const rec=await new Promise((resolve,reject)=>{
+        const tx=db.transaction('media','readonly');
+        const req=tx.objectStore('media').get('saveiroMusic');
+        req.onsuccess=()=>resolve(req.result||null); req.onerror=()=>reject(req.error);
+      });
+      db.close();
+      if(rec&&rec.blob)this.attachSaveiroBlob(rec.blob,rec.name||'música local',false);
+    }catch(e){}
+  },
+  saveiroActive(){ return !!(this.started&&typeof G!=='undefined'&&G.mission===6&&G.mode==='playing'); },
+  syncSaveiroPlayback(){
+    if(!this.started)return;
+    const active=this.saveiroActive();
+    if(this.saveiroAudioEl){
+      if(active&&this.saveiroSourceType==='file'){
+        if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+        if(this.saveiroAudioEl.paused)this.saveiroAudioEl.play().catch(()=>{});
+      } else if(!this.saveiroAudioEl.paused)this.saveiroAudioEl.pause();
+    }
+    if(active&&this.saveiroSourceType==='procedural'&&this.saveiroNextTime<this.ctx.currentTime-0.05){
+      this.saveiroNextTime=this.ctx.currentTime+0.04;
+    }
+    if(!active){ this.saveiroBeat=0; this.saveiroPulse=0; }
+  },
+  saveiroTone(t,freqFrom,freqTo,dur,type,peak,filterFreq){
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freqFrom,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(28,freqTo||freqFrom),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    let out=g;
+    if(filterFreq){ const f=this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filterFreq; g.connect(f); out=f; }
+    o.connect(g); out.connect(this.saveiroInput); o.start(t); o.stop(t+dur+0.03);
+  },
+  saveiroNoise(t,dur,peak,type,freq,q){
+    if(!this.noiseBuffer)return;
+    const src=this.ctx.createBufferSource(); src.buffer=this.noiseBuffer;
+    src.playbackRate.value=0.92+((this.saveiroStep*37)%10)*0.018;
+    const f=this.ctx.createBiquadFilter(); f.type=type||'highpass'; f.frequency.value=freq||6500; f.Q.value=q||0.7;
+    const g=this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(f); f.connect(g); g.connect(this.saveiroInput);
+    src.start(t,((this.saveiroStep*0.37)%1.4)); src.stop(t+dur+0.03);
+  },
+  scheduleSaveiroProcedural(){
+    if(!this.started||this.muted||this.saveiroSourceType!=='procedural'||!this.saveiroActive())return;
+    const bpm=142, stepDur=60/bpm/4;
+    if(this.saveiroNextTime<this.ctx.currentTime-0.05)this.saveiroNextTime=this.ctx.currentTime+0.04;
+    const kicks=new Set([0,3,6,8,11,14,16,19,22,24,27,30]);
+    const claps=new Set([4,12,20,28]);
+    const bassNotes={0:55,3:55,6:65.41,8:49,11:55,14:73.42,16:55,19:55,22:65.41,24:49,27:82.41,30:73.42};
+    while(this.saveiroNextTime<this.ctx.currentTime+0.20){
+      const t=this.saveiroNextTime, step=this.saveiroStep%32;
+      if(kicks.has(step)){
+        this.saveiroTone(t,148,42,0.24,'sine',0.58,520);
+        this.saveiroTone(t,bassNotes[step]*2,bassNotes[step],0.30,'triangle',0.30,260);
+      }
+      if(claps.has(step))this.saveiroNoise(t,0.13,0.16,'bandpass',1750,0.9);
+      if(step%2===0)this.saveiroNoise(t,0.045,step%4===2?0.075:0.045,'highpass',7200,0.6);
+      if(step===7||step===15||step===23||step===31)this.saveiroNoise(t,0.07,0.055,'highpass',5600,0.7);
+      if(step===0||step===10||step===16||step===26){
+        [220,261.63,329.63].forEach(f=>this.saveiroTone(t,f,f*0.995,0.16,'triangle',0.038,1800));
+      }
+      this.saveiroStep++; this.saveiroNextTime+=stepDur;
+    }
+  },
+  updateSaveiro(dt){
+    if(!this.started)return;
+    this.syncSaveiroPlayback();
+    if(!this.saveiroActive()){
+      this.saveiroBass=saveiroEnvelope(this.saveiroBass,0,dt);
+      this.saveiroPulse*=Math.exp(-dt*8); this.saveiroBeat=0;
+      return;
+    }
+    this.scheduleSaveiroProcedural();
+    let raw=0;
+    if(this.saveiroAnalyser&&this.saveiroFreq){
+      this.saveiroAnalyser.getByteFrequencyData(this.saveiroFreq);
+      raw=saveiroBassEnergy(this.saveiroFreq,this.ctx.sampleRate,this.saveiroAnalyser.fftSize);
+    }
+    if(raw>this.saveiroLastBass+0.075&&raw>0.24)this.saveiroPulse=1;
+    else this.saveiroPulse*=Math.exp(-dt*8.5);
+    this.saveiroLastBass=raw;
+    this.saveiroBass=saveiroEnvelope(this.saveiroBass,raw,dt);
+    const d=(typeof player!=='undefined')?dist2d(player.x,player.z,0,6):40;
+    this.saveiroDistance=saveiroDistanceFactor(d);
+    if(this.saveiroDistanceGain)
+      this.saveiroDistanceGain.gain.setTargetAtTime(0.035+0.60*this.saveiroDistance,this.ctx.currentTime,0.08);
+    this.saveiroBeat=saveiroBeatLevel(this.saveiroBass,this.saveiroPulse,d,G.settings.vol,this.muted);
+    this.saveiroPhase+=dt*(5.4+this.saveiroBeat*3.8);
+  },
   update(dt){ // música ambiente suave: notas espaçadas de piano elétrico procedural
+    this.updateSaveiro(dt);
     if(!this.started||this.muted||G.mode!=='playing')return;
-    if(this.murmurGain)this.murmurGain.gain.setTargetAtTime(G.alert>=3?0.004:0.012,this.ctx.currentTime,0.8);
+    if(this.murmurGain)this.murmurGain.gain.setTargetAtTime(G.mission===6?0.004:(G.alert>=3?0.004:0.012),this.ctx.currentTime,0.8);
+    if(G.mission===6)return; // na fazenda quem manda é o paredão da Saveiro
     this.musicT-=dt; if(this.musicT>0)return;
     this.musicT=2.6+Math.random()*2.2;
     const scale=[220,261.6,293.7,329.6,392,440]; const f=scale[this.musicStep++%scale.length]*(Math.random()<0.25?0.5:1);
@@ -765,7 +999,7 @@ const MISSIONS=[
  {n:3,t:'THE FINAL ACT',loc:'Teatro Aurora, noite de estreia',alvos:2,npcs:44,dif:'Intermediária',desc:'Uma ópera, um camarote e uma soprano que canta para o Diretório. O último ato não está no programa.',play:true},
  {n:4,t:'THE PRIVATE PARTY',loc:'Residência Salles, festa privada',alvos:1,npcs:45,dif:'Intermediária',desc:'Uma casa de família, dois andares e uma festa cheia. O convidado de honra não sai da lista — ele cai dela.',play:true},
  {n:5,t:'THE LAST BET',loc:'Hotel Imperial, cassino privado · 01h30',alvos:1,npcs:56,dif:'Intermediária / Difícil',desc:'Um empresário poderoso aposta a própria vida no cassino do Hotel Imperial. A casa sempre vence — você não é a casa.',play:true},
- {n:6,t:'LOW RIDE',loc:'Fazenda no Brasil · encontro de rebaixados',alvos:1,npcs:46,dif:'Intermediária / Difícil',desc:'Saveiro com parede de som, carros baixos com neon e churrasco na fazenda. O dono do encontro não sai da festa.',play:true},
+ {n:6,t:'LOW RIDE',loc:'Fazenda no Brasil · encontro de rebaixados',alvos:1,npcs:46,dif:'Intermediária / Difícil',desc:'Saveiro vermelha rebaixada com paredão, porta aberta de alto-falantes, carros baixos com neon e churrasco. O dono do encontro não sai da festa.',play:true},
  {n:7,t:'HARVEST',loc:'Vinícola Vale Sereno',alvos:1,npcs:40,dif:'Difícil',desc:'A safra deste ano esconde dinheiro sujo em cada barril. O dono brinda à própria queda.',play:true},
  {n:8,t:'HIGH TIDE',loc:'Iate Aurora do Sul, festa no convés',alvos:2,npcs:44,dif:'Difícil',desc:'Dois sócios, um iate e o mar aberto. Quem cair daqui não volta para contar.',play:true},
  {n:9,t:'COLD BLOOD',loc:'Chalé Alpino, resort de neve',alvos:2,npcs:42,dif:'Muito difícil',desc:'Neve, lareira e dois membros do alto escalão decidindo seu destino. Congele os planos deles.',play:true},
@@ -1600,10 +1834,16 @@ function makeHuman(o){
 }
 /* Animação com pose-alvo e interpolação: nada salta de uma pose pra outra.
    action: idle|talk|eat|drink|tray|work|cook|clean|phone|dance|sit|swim|float|sunbathe|guard */
-function animHuman(h,dt,moving,speed,crouch,action){
+function animHuman(h,dt,moving,speed,crouch,action,beat){
   const act=moving?(action==='swim'?'swim':'walk'):(action||h.action||'idle');
-  h.animT+=dt*(moving?speed*2.0:1.15);
-  const t=h.animT, P=h.pose;
+  const beatLevel=clamp(beat||0,0,1);
+  h.animT+=dt*(moving?speed*2.0:(act==='dance'?1.15+beatLevel*2.3:1.15));
+  // Na LOW RIDE quem dança perto da Saveiro entra na mesma fase do grave;
+  // uma variaçãozinha por pessoa evita robôs sincronizados demais.
+  const t=(act==='dance'&&G.mission===6&&beat!==undefined)
+    ? AudioSys.saveiroPhase+(h.animT%0.38)
+    : h.animT;
+  const P=h.pose;
   const set=(k,v)=>{P[k]=v;};
   // pose neutra
   let legLX=0,legRX=0,armLX=0,armRX=0,armLZ=0.08,armRZ=-0.08,torX=0.01,torZ=0,headX=0,headZ=0,bodyY=0,bodyRX=0,bob=0;
@@ -1630,8 +1870,10 @@ function animHuman(h,dt,moving,speed,crouch,action){
   } else if(act==='phone'){
     armRX=-2.35; armRZ=-0.5; headZ=0.14; armLX=-0.15;
   } else if(act==='dance'){
-    const d=Math.sin(t*3.8); torZ=d*0.14; armLX=-2.2+d*0.55; armRX=-2.2-d*0.55;
-    armLZ=0.55; armRZ=-0.55; bob=Math.abs(Math.sin(t*3.8))*0.07; legLX=d*0.3; legRX=-d*0.3; headZ=d*0.1;
+    const amp=0.78+beatLevel*0.72;
+    const d=Math.sin(t*3.8); torZ=d*0.14*amp; armLX=-2.2+d*0.55*amp; armRX=-2.2-d*0.55*amp;
+    armLZ=0.55; armRZ=-0.55; bob=Math.abs(Math.sin(t*3.8))*(0.055+beatLevel*0.075);
+    legLX=d*0.3*amp; legRX=-d*0.3*amp; headZ=d*0.1*amp;
   } else if(act==='sit'){
     bodyY=-0.22; legLX=-1.42; legRX=-1.42; armLX=-0.5; armRX=-0.5; torX=0.08;
   } else if(act==='swim'){
@@ -2384,7 +2626,9 @@ function updateNPC(n,dt){
   // NPC de outro andar não aparece através da laje (varanda é exceção: z<-6)
   h.grp.visible=n.alive&&!n.hidden&&(sameFloorY(n.y||0,player.y)||G.mode==='menu'||(G.mission===4&&(n.y||0)>1.6&&n.z<-6&&player.z<-6)||(G.mission===5&&Math.abs((n.floor||0)-floorOfY(player.y))<=1&&player.z>16));
   const actNow=n.state==='talk'?'talk':(n.state==='cower'?'cower':(n.moving?(n.activity==='swim'?'swim':'walk'):(n.waitT>0||!n.def.route?n.activity:'idle')));
-  animHuman(h,dt,n.moving,n.moving?Math.max(n.curSpeed||n.speed,0.4):n.speed,false,actNow);
+  const saveiroBeat=(G.mission===6&&actNow==='dance'&&dist2d(n.x,n.z,0,6)<18)
+    ? clamp(AudioSys.saveiroBeat*1.25+0.18,0,1) : undefined;
+  animHuman(h,dt,n.moving,n.moving?Math.max(n.curSpeed||n.speed,0.4):n.speed,false,actNow,saveiroBeat);
   // indicador
   const ind=h.ind;
   const indLvl=isG?Math.max(n.suspicion,n.state==='warn'?0.65:0):Math.max(n.recognition||0,n.state==='look'?0.3:0);
@@ -2654,7 +2898,12 @@ function updateCamera(dt){
     if(c.x>=t.x1&&c.x<=t.x2&&c.z>=t.z1&&c.z<=t.z2&&player.y<t.y-0.5&&c.y>t.y-0.35)c.y=t.y-0.35;
   }
   G.shake=Math.max(0,G.shake-dt*1.8);
-  const shx=(Math.random()-0.5)*G.shake*0.1, shy=(Math.random()-0.5)*G.shake*0.1;
+  // Tremor do paredão: sutil, proporcional ao grave analisado e à distância.
+  // Perto da Saveiro a câmera vibra na batida; longe/mudo, some.
+  const beatShake=(G.mission===6&&G.mode==='playing')?AudioSys.saveiroBeat:0;
+  const bt=performance.now()*0.001;
+  const shx=(Math.random()-0.5)*G.shake*0.1+Math.sin(bt*67)*0.035*beatShake+Math.sin(bt*41+1.7)*0.018*beatShake;
+  const shy=(Math.random()-0.5)*G.shake*0.1+Math.cos(bt*73)*0.030*beatShake+Math.sin(bt*53)*0.014*beatShake;
   if(!G.camPos)G.camPos=new THREE.Vector3(c.x,c.y,c.z);
   const k=1-Math.exp(-dt*9);
   G.camPos.x=lerp(G.camPos.x,c.x+shx,k); G.camPos.y=lerp(G.camPos.y,c.y+shy,k); G.camPos.z=lerp(G.camPos.z,c.z,k);
@@ -2662,9 +2911,9 @@ function updateCamera(dt){
   const lookY=player.y+clamp(1.5+(0.3-pitch)*(1.0+player.aimBlend*1.25),0.2,3.6);
   if(!G.camLook)G.camLook=new THREE.Vector3(player.x,lookY,player.z);
   const kl=1-Math.exp(-dt*11);
-  G.camLook.x=lerp(G.camLook.x,player.x+fx*2.0,kl);
-  G.camLook.y=lerp(G.camLook.y,lookY,kl);
-  G.camLook.z=lerp(G.camLook.z,player.z+fz*2.0,kl);
+  G.camLook.x=lerp(G.camLook.x,player.x+fx*2.0+Math.sin(bt*59)*0.025*beatShake,kl);
+  G.camLook.y=lerp(G.camLook.y,lookY+Math.cos(bt*61)*0.018*beatShake,kl);
+  G.camLook.z=lerp(G.camLook.z,player.z+fz*2.0+Math.cos(bt*47)*0.025*beatShake,kl);
   camera.lookAt(G.camLook);
   updateRoofs(dt,camera.position.x,camera.position.z);
   // parede entre câmera e jogador esmaece (não tapa, não revela o outro lado)
@@ -5656,13 +5905,35 @@ let farmFx=null;
 function updateFarmFx(dt){
   if(!farmFx||G.mission!==6)return;
   farmFx.t+=dt;
-  const pulse=0.5+0.5*Math.sin(farmFx.t*7.2);
-  farmFx.lights.forEach((l,i)=>{ l.intensity=1.1+pulse*1.7;
-    l.color.setHSL((farmFx.t*0.14+i*0.33)%1,0.85,0.6); });
-  farmFx.bassT-=dt;
-  if(farmFx.bassT<=0){ farmFx.bassT=0.48;
-    const d=dist2d(player.x,player.z,0,6);
-    if(G.mode==='playing'&&d<34)AudioSys.blip(52,0.24,'sine',0.05*(1-d/38)); }
+  // O grave analisado (procedural ou MP3 local) manda no visual inteiro:
+  // cones pulsam, anéis acendem, luzes mudam, neon respira e a Saveiro vibra.
+  const beat=G.mode==='playing'?AudioSys.saveiroBeat:0;
+  const bass=G.mode==='playing'?AudioSys.saveiroBass:0;
+  farmFx.beat=beat; farmFx.bass=bass;
+  const idlePulse=0.5+0.5*Math.sin(farmFx.t*7.2);
+  farmFx.lights.forEach((l,i)=>{
+    l.intensity=0.75+idlePulse*0.35+beat*2.8;
+    l.color.setHSL((farmFx.t*(0.10+beat*0.22)+i*0.33)%1,0.88,0.58+beat*0.08);
+  });
+  for(const c of farmFx.cones){
+    const k=1+beat*0.16*Math.sin(AudioSys.saveiroPhase*3.8+c.phase);
+    c.mesh.scale.set(c.baseScale.x*(c.axis==='x'?1:k),c.baseScale.y*(c.axis==='y'?1:k),c.baseScale.z*(c.axis==='z'?1:k));
+    const off=beat*0.045*Math.max(0,Math.sin(AudioSys.saveiroPhase*3.8+c.phase));
+    c.mesh.position.copy(c.base);
+    if(c.axis==='x')c.mesh.position.x+=c.dir*off;
+    else if(c.axis==='y')c.mesh.position.y+=off;
+    else c.mesh.position.z+=c.dir*off;
+  }
+  for(const r of farmFx.rings){
+    const k=1+beat*0.13;
+    r.mesh.scale.set(r.baseScale.x*k,r.baseScale.y*k,r.baseScale.z);
+    if(r.mesh.material)r.mesh.material.opacity=0.45+beat*0.55;
+  }
+  if(farmFx.neon)farmFx.neon.material.opacity=0.20+beat*0.52;
+  if(farmFx.saveiroGroup){
+    farmFx.saveiroGroup.position.y=beat*0.016*Math.abs(Math.sin(performance.now()*0.055));
+    farmFx.saveiroGroup.rotation.z=beat*0.004*Math.sin(performance.now()*0.047);
+  }
 }
 function buildFarm6(){
   const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.9:r});
@@ -5795,36 +6066,193 @@ function buildFarm6(){
    [40,-8,1,null],[40,0,1,'trunk'],[40,8,1,null],[40,16,1,'hood'],
    [-12,26,0,'trunk'],[12,28,0,null],[-14,-6,0,null],[14,-6,0,'hood'],[-9,35,0,null]
   ].forEach((c,i)=>lowCar(c[0],c[1],carColors[i%carColors.length],!!c[2],c[3]));
-  // Saveiro com parede de som na caçamba
-  addBlock(0,6,5.4,2.15,0.62,M(0xf2d13c,0.3));
-  { const g=new THREE.Group(); g.position.set(0,0,6); worldGroup.add(g);
-    box(1.9,0.62,1.85,M(0x141a22,0.2),-1.15,0.95,0,g,false);
-    box(2.5,0.5,1.95,M(0x2a2a30,0.7),1.35,0.82,0,g,false);
-    for(const p of [[-1.85,-0.95],[1.85,-0.95],[-1.85,0.95],[1.85,0.95]]){
-      const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.44,0.32,16),MAT.dark);
-      wh.rotation.x=Math.PI/2; wh.position.set(p[0],0.44,p[1]); g.add(wh);
-      const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,0.34,12),MAT.gold);
-      rim.rotation.x=Math.PI/2; rim.position.set(p[0],0.44,p[1]); g.add(rim); }
-    const neon=new THREE.Mesh(new THREE.PlaneGeometry(5.8,2.7),
-      new THREE.MeshBasicMaterial({color:0xff2a7a,transparent:true,opacity:0.4}));
-    neon.rotation.x=-Math.PI/2; neon.position.y=0.045; g.add(neon);
-    // parede de som: caixas empilhadas com cones voltados para a pista (oeste)
-    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-      const bx=1.05+row*0.62, by=1.25+col*0.72;
-      box(0.58,0.68,0.58,M(0x1a1a20,0.75),bx,by,-0.62+ (col%2)*0.0,g,false);
-      box(0.58,0.68,0.58,M(0x1a1a20,0.75),bx,by,0.62,g,false);
-      for(const zz of [-0.62,0.62]){
-        const cone=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.27,0.1,16),M(0x3a3f4a,0.6));
-        cone.rotation.z=Math.PI/2; cone.position.set(bx-0.32,by,zz); g.add(cone);
-        const ring=new THREE.Mesh(new THREE.TorusGeometry(0.23,0.028,8,20),
-          new THREE.MeshBasicMaterial({color:[0xff2a7a,0x22d3ee,0xa3e635][(row+col)%3]}));
-        ring.rotation.y=Math.PI/2; ring.position.set(bx-0.38,by,zz); g.add(ring); }
+  // Saveiro vermelha rebaixada da foto do usuário, em geometria procedural:
+  // porta aberta cheia de alto-falantes/tweeters, caçamba lotada de subs em
+  // fileiras, painel traseiro de som, tampa abaixada com arte vermelha/preta,
+  // rodas grandes prateadas, detalhes pretos e letreiro genérico no vidro.
+  const saveiroFx={cones:[],rings:[],neon:null,saveiroGroup:null,
+    speakerCount:0,tweeterCount:0,bedSubs:0,doorSpeakers:0,rearSpeakers:0};
+  {
+    // Colisão coerente com o modelo: carroceria, tampa abaixada e porta aberta.
+    colliders.push({x1:-2.72,z1:4.96,x2:2.72,z2:7.04,floor:0});
+    colliders.push({x1:2.62,z1:5.08,x2:3.94,z2:6.92,floor:0});      // tampa traseira abaixada
+    colliders.push({x1:-1.72,z1:6.88,x2:-0.78,z2:8.38,floor:0});    // porta aberta
+    const g=new THREE.Group(); g.position.set(0,0,6); worldGroup.add(g);
+    saveiroFx.saveiroGroup=g;
+    const redPaint=new THREE.MeshStandardMaterial({color:0xd90416,roughness:0.24,metalness:0.18});
+    const redDark=new THREE.MeshStandardMaterial({color:0x8f0210,roughness:0.34,metalness:0.14});
+    const blackTrim=new THREE.MeshStandardMaterial({color:0x111318,roughness:0.48,metalness:0.25});
+    const speakerBox=new THREE.MeshStandardMaterial({color:0x17181d,roughness:0.72,metalness:0.08});
+    const coneMat=new THREE.MeshStandardMaterial({color:0x252932,roughness:0.58,metalness:0.12});
+    const coneCenter=new THREE.MeshStandardMaterial({color:0x090a0d,roughness:0.42,metalness:0.18});
+    const silver=new THREE.MeshStandardMaterial({color:0xd7dde6,roughness:0.18,metalness:0.88});
+    const tireMat=new THREE.MeshStandardMaterial({color:0x0b0c0e,roughness:0.92});
+    const glassMat=new THREE.MeshStandardMaterial({color:0x101c26,roughness:0.08,metalness:0.45,transparent:true,opacity:0.88});
+    const ringColors=[0xff2a7a,0xffd24a,0x22d3ee,0xff3b30];
+    const addCone=(parent,x,y,z,radius,axis,dir,phase)=>{
+      const cone=new THREE.Mesh(new THREE.CylinderGeometry(radius*0.72,radius,0.10,20),coneMat);
+      cone.position.set(x,y,z);
+      if(axis==='x')cone.rotation.z=Math.PI/2;
+      else if(axis==='z')cone.rotation.x=Math.PI/2;
+      cone.castShadow=false; parent.add(cone);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(radius*0.34,12,8),coneCenter);
+      cap.position.set(x,y,z); cap.scale.set(axis==='x'?0.45:1,axis==='y'?0.45:1,axis==='z'?0.45:1);
+      if(axis==='x')cap.position.x+=dir*0.055;
+      else if(axis==='y')cap.position.y+=0.055;
+      else cap.position.z+=dir*0.055;
+      parent.add(cap);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*1.02,Math.max(0.016,radius*0.09),8,24),
+        new THREE.MeshBasicMaterial({color:ringColors[saveiroFx.speakerCount%ringColors.length],transparent:true,opacity:0.72}));
+      ring.position.set(x,y,z);
+      if(axis==='y')ring.rotation.x=Math.PI/2;
+      else if(axis==='x')ring.rotation.y=Math.PI/2;
+      if(axis==='x')ring.position.x+=dir*0.045;
+      else if(axis==='y')ring.position.y+=0.045;
+      else ring.position.z+=dir*0.045;
+      parent.add(ring);
+      saveiroFx.cones.push({mesh:cone,axis,dir:dir||1,phase:phase||0,
+        base:cone.position.clone(),baseScale:cone.scale.clone()});
+      saveiroFx.rings.push({mesh:ring,baseScale:ring.scale.clone()});
+      saveiroFx.speakerCount++;
+      return cone;
+    };
+    const addTweeter=(parent,x,y,z,axis,dir)=>{
+      const tw=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.075,0.07,14),silver);
+      tw.position.set(x,y,z);
+      if(axis==='x')tw.rotation.z=Math.PI/2;
+      else if(axis==='z')tw.rotation.x=Math.PI/2;
+      parent.add(tw);
+      const dome=new THREE.Mesh(new THREE.SphereGeometry(0.038,10,7),coneCenter);
+      dome.position.set(x,y,z); dome.scale.set(axis==='x'?0.5:1,axis==='y'?0.5:1,axis==='z'?0.5:1);
+      if(axis==='x')dome.position.x+=dir*0.04;
+      else if(axis==='z')dome.position.z+=dir*0.04;
+      parent.add(dome);
+      saveiroFx.tweeterCount++;
+    };
+    const cable=(x1,y1,z1,x2,y2,z2)=>{
+      const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2);
+      const len=a.distanceTo(b);
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,len,7),silver);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());
+      g.add(m); return m;
+    };
+    // Carroceria baixa: frente a oeste, caçamba a leste.
+    box(5.48,0.42,2.02,redPaint,0,0.48,0,g);                         // base rebaixada
+    box(5.52,0.16,2.08,blackTrim,0,0.27,0,g,false);                  // saias pretas
+    const hood=box(1.35,0.16,1.86,redPaint,-2.02,0.78,0,g); hood.rotation.z=0.10;
+    box(0.24,0.42,1.92,blackTrim,-2.68,0.48,0,g,false);              // para-choque/grade
+    box(0.08,0.17,0.48,new THREE.MeshBasicMaterial({color:0xfff2b0}),-2.82,0.58,-0.62,g,false);
+    box(0.08,0.17,0.48,new THREE.MeshBasicMaterial({color:0xfff2b0}),-2.82,0.58,0.62,g,false);
+    box(1.72,0.72,1.86,redPaint,-0.82,1.02,0,g);                     // cabine
+    box(1.86,0.13,1.94,redDark,-0.82,1.43,0,g);                      // teto
+    const windshield=box(0.10,0.66,1.62,glassMat,-1.72,1.12,0,g,false); windshield.rotation.z=-0.38;
+    box(1.28,0.48,0.06,glassMat,-0.82,1.16,-0.95,g,false);           // vidro norte
+    box(0.72,0.48,0.06,glassMat,-0.18,1.16,0.95,g,false);            // vidro sul traseiro (porta aberta na frente)
+    for(const pz of [-0.96,0.96]){
+      box(0.13,0.78,0.13,blackTrim,-1.62,1.05,pz,g,false);
+      box(0.13,0.78,0.13,blackTrim,0.02,1.05,pz,g,false);
+      box(2.55,0.13,0.14,blackTrim,1.38,0.88,pz,g,false);            // borda da caçamba
+      box(2.55,0.52,0.12,redPaint,1.38,0.62,pz,g,false);             // lateral da caçamba
     }
-    box(0.1,0.2,0.5,new THREE.MeshBasicMaterial({color:0xfff2b0}),-2.72,0.5,-0.62,g,false);
-    box(0.1,0.2,0.5,new THREE.MeshBasicMaterial({color:0xfff2b0}),-2.72,0.5,0.62,g,false);
-    registerPropSupport('saveiro-sound',0,6,0,0,0);
+    box(0.16,0.10,0.34,blackTrim,-1.72,1.18,-1.12,g,false);          // espelhos
+    box(0.16,0.10,0.34,blackTrim,-1.72,1.18,1.12,g,false);
+    box(0.42,0.07,0.08,silver,-0.28,0.88,1.04,g,false);              // maçaneta
+    // Letreiro genérico no vidro traseiro, sem copiar a marca da foto.
+    const rearGlassTex=canvasTex(256,(x,sz)=>{
+      x.fillStyle='#0a0d12'; x.fillRect(0,0,sz,sz);
+      const grad=x.createLinearGradient(0,70,256,170);
+      grad.addColorStop(0,'#ff2138'); grad.addColorStop(0.55,'#ff7a1a'); grad.addColorStop(1,'#ffd24a');
+      x.font='italic 900 58px Arial'; x.textAlign='center'; x.textBaseline='middle';
+      x.lineWidth=10; x.strokeStyle='#160408'; x.strokeText('PAREDÃO',128,122);
+      x.fillStyle=grad; x.fillText('PAREDÃO',128,122);
+      x.font='700 24px Arial'; x.fillStyle='#f4f4f4'; x.fillText('LOW RIDE',128,178);
+    },1);
+    const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.58,0.62),
+      new THREE.MeshBasicMaterial({map:rearGlassTex}));
+    rearGlass.position.set(0.075,1.16,0); rearGlass.rotation.y=Math.PI/2; g.add(rearGlass);
+    // Rodas grandes prateadas, bem justas na caixa de roda.
+    for(const p of [[-1.86,-0.98],[1.86,-0.98],[-1.86,0.98],[1.86,0.98]]){
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(0.53,0.09,8,18,Math.PI),blackTrim);
+      arch.position.set(p[0],0.48,p[1]); arch.rotation.y=p[1]>0?0:Math.PI; g.add(arch);
+      const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.47,0.47,0.34,24),tireMat);
+      wh.rotation.x=Math.PI/2; wh.position.set(p[0],0.47,p[1]); wh.castShadow=true; g.add(wh);
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.31,0.36,20),silver);
+      rim.rotation.x=Math.PI/2; rim.position.set(p[0],0.47,p[1]); g.add(rim);
+      for(let k=0;k<5;k++){
+        const spoke=box(0.10,0.52,0.38,blackTrim,p[0],0.47,p[1],g,false);
+        spoke.rotation.z=k*Math.PI*2/5;
+      }
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.10,0.10,0.39,14),redDark);
+      hub.rotation.x=Math.PI/2; hub.position.set(p[0],0.47,p[1]); g.add(hub);
+    }
+    const neon=new THREE.Mesh(new THREE.PlaneGeometry(6.15,2.85),
+      new THREE.MeshBasicMaterial({color:0xff2a7a,transparent:true,opacity:0.34}));
+    neon.rotation.x=-Math.PI/2; neon.position.y=0.045; g.add(neon);
+    saveiroFx.neon=neon;
+    // Caçamba lotada: painel preto/vermelho com 12 subwoofers em fileiras.
+    box(2.48,0.18,1.84,speakerBox,1.38,0.91,0,g,false);
+    box(2.56,0.08,1.92,redDark,1.38,0.80,0,g,false);
+    for(let col=0;col<4;col++)for(let row=0;row<3;row++){
+      const x=0.56+col*0.55, z=-0.58+row*0.58;
+      addCone(g,x,1.04,z,0.255,'y',1,(col+row)*0.35);
+      saveiroFx.bedSubs++;
+    }
+    // Painel traseiro de som, voltado para trás, acima da tampa abaixada.
+    box(0.18,0.86,1.92,speakerBox,2.66,0.78,0,g,false);
+    box(0.08,0.94,2.00,redDark,2.58,0.78,0,g,false);
+    for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+      addCone(g,2.79,0.58+row*0.42,-0.66+col*0.44,0.175,'x',1,(col-row)*0.3);
+      saveiroFx.rearSpeakers++;
+    }
+    for(let col=0;col<4;col++)addTweeter(g,2.80,1.10,-0.66+col*0.44,'x',1);
+    box(0.08,0.20,0.42,new THREE.MeshBasicMaterial({color:0xff2138}),2.78,0.34,-0.72,g,false);
+    box(0.08,0.20,0.42,new THREE.MeshBasicMaterial({color:0xff2138}),2.78,0.34,0.72,g,false);
+    // Tampa traseira abaixada com arte procedural vermelha/preta.
+    const tailTex=canvasTex(256,(x,sz)=>{
+      x.fillStyle='#0b0507'; x.fillRect(0,0,sz,sz);
+      x.strokeStyle='#ff2138'; x.lineWidth=14; x.strokeRect(14,14,228,228);
+      x.strokeStyle='#ffd24a'; x.lineWidth=4; x.strokeRect(34,34,188,188);
+      for(let i=0;i<9;i++){
+        x.beginPath();
+        x.moveTo(28+i*25,226);
+        x.quadraticCurveTo(42+i*25,150-(i%3)*28,28+i*25,74+(i%2)*34);
+        x.quadraticCurveTo(58+i*25,150,48+i*25,226);
+        x.closePath();
+        x.fillStyle=i%2?'rgba(255,33,56,.82)':'rgba(255,122,26,.78)'; x.fill();
+      }
+      x.font='italic 900 42px Arial'; x.textAlign='center';
+      x.lineWidth=8; x.strokeStyle='#000'; x.strokeText('LOW RIDE',128,138);
+      x.fillStyle='#fff'; x.fillText('LOW RIDE',128,138);
+    },1);
+    const tailgate=box(1.22,0.11,1.88,redDark,3.30,0.50,0,g);
+    const tailArt=new THREE.Mesh(new THREE.PlaneGeometry(1.14,1.78),
+      new THREE.MeshBasicMaterial({map:tailTex}));
+    tailArt.rotation.x=-Math.PI/2; tailArt.rotation.z=Math.PI/2;
+    tailArt.position.set(3.30,0.565,0); g.add(tailArt);
+    cable(2.62,0.92,-0.88,3.86,0.56,-0.86);
+    cable(2.62,0.92,0.88,3.86,0.56,0.86);
+    // Porta do motorista aberta, cheia de alto-falantes e tweeters.
+    const door=new THREE.Group(); door.position.set(-1.58,0,1.00); door.rotation.y=-1.16; g.add(door);
+    box(1.38,1.02,0.12,redPaint,0.69,0.76,0,door);
+    box(1.28,0.88,0.07,speakerBox,0.69,0.76,-0.085,door,false);
+    box(1.38,0.52,0.10,glassMat,0.69,1.28,0,door,false);
+    box(1.46,0.10,0.14,blackTrim,0.69,1.56,0,door,false);
+    box(0.10,1.48,0.14,blackTrim,1.36,0.92,0,door,false);
+    for(let col=0;col<3;col++)for(let row=0;row<3;row++){
+      addCone(door,0.30+col*0.40,0.48+row*0.31,-0.15,0.145,'z',-1,(col+row)*0.4);
+      saveiroFx.doorSpeakers++;
+    }
+    for(let col=0;col<6;col++)addTweeter(door,0.18+col*0.205,1.13,-0.15,'z',-1);
+    box(0.34,0.06,0.06,silver,1.12,0.98,0.09,door,false);
+    registerPropSupport('saveiro-red-sound',0,6,0,0,0);
+    registerPropSupport('saveiro-tailgate',3.30,6,0.44,0.44,0);
+    registerPropSupport('saveiro-open-door',-1.15,7.65,0,0,0);
   }
-  farmFx={t:0,bassT:0,lights:[]};
+  farmFx={t:0,beat:0,bass:0,lights:[],cones:saveiroFx.cones,rings:saveiroFx.rings,
+    neon:saveiroFx.neon,saveiroGroup:saveiroFx.saveiroGroup,
+    speakerCount:saveiroFx.speakerCount,tweeterCount:saveiroFx.tweeterCount,
+    bedSubs:saveiroFx.bedSubs,doorSpeakers:saveiroFx.doorSpeakers,rearSpeakers:saveiroFx.rearSpeakers};
   for(const p of [[-7,0],[7,12],[0,15]]){
     const l=new THREE.PointLight(0xff2a7a,1.8,17,1.6); l.position.set(p[0],3.1,p[1]);
     worldGroup.add(l); farmFx.lights.push(l); }
@@ -5918,10 +6346,10 @@ MISSION_CFG[6]={targetNames:['Diego Ferreira'],spawn:FARM6.spawn,spawnYaw:Math.P
   optional:'dinheiro e lista do encontro no cofre do quarto da casa'};
 BRIEFS[6]={kicker:'Briefing · Missão 06 · Fazenda no Brasil · noite de festa',
   title:'Low Ride',
-  body:'<p>Você chega pela <strong>estrada de terra</strong> e entra pela porteira de uma fazenda cercada de árvores. No terreiro, o coração da festa: uma <strong>Saveiro rebaixada com parede de som</strong> na caçamba, luzes coloridas e um círculo de gente dançando. Ao redor, fileiras de <strong>carros rebaixados</strong> com neon no chão, capô e porta-malas abertos.</p><p>No centro superior do mapa fica a <strong>única casa de fazenda</strong>: varanda, sala, cozinha, quartos e banheiro — interior restrito à organização e aos funcionários. Do lado, a área de churrasco; a oeste, um <strong>pequeno lago</strong> com deck; a leste, o galpão de serviço trancado.</p><p><strong>Diego Ferreira</strong>, dono e organizador do encontro, ronda a festa inteira: comanda o paredão, brinda no churrasco, confere documentos na casa e telefona sozinho no deck do lago, sempre com um segurança por perto. Camiseta da organização, roupa de caseiro, segurança e avental do churrasco abrem as áreas restritas.</p><p>Quando ele cair, um carro espera na estrada de terra, fora da porteira. Some na poeira.</p>',
+  body:'<p>Você chega pela <strong>estrada de terra</strong> e entra pela porteira de uma fazenda cercada de árvores. No terreiro, o coração da festa: uma <strong>Saveiro vermelha rebaixada</strong> com a porta aberta cheia de alto-falantes, a caçamba lotada de subwoofers, a tampa traseira abaixada, luzes coloridas e um círculo de gente dançando no grave. Ao redor, fileiras de <strong>carros rebaixados</strong> com neon no chão, capô e porta-malas abertos.</p><p>No centro superior do mapa fica a <strong>única casa de fazenda</strong>: varanda, sala, cozinha, quartos e banheiro — interior restrito à organização e aos funcionários. Do lado, a área de churrasco; a oeste, um <strong>pequeno lago</strong> com deck; a leste, o galpão de serviço trancado.</p><p><strong>Diego Ferreira</strong>, dono e organizador do encontro, ronda a festa inteira: comanda o paredão, brinda no churrasco, confere documentos na casa e telefona sozinho no deck do lago, sempre com um segurança por perto. Camiseta da organização, roupa de caseiro, segurança e avental do churrasco abrem as áreas restritas.</p><p>Quando ele cair, um carro espera na estrada de terra, fora da porteira. Some na poeira.</p>',
   objectives:['Eliminar Diego Ferreira.','(Opcional) Pegar dinheiro e a lista do encontro no cofre do quarto.','(Oportunidade) Bebida no churrasco, fiação da parede de som, tábua do deck ou botijão do churrasco.','Fugir pelo carro na estrada de terra.'],
   targetName:'Diego Ferreira',
-  targetDesc:'Dono e organizador do encontro de carros rebaixados. Comanda a Saveiro com parede de som e ronda churrasco, casa e lago com segurança próximo.',
+  targetDesc:'Dono e organizador do encontro de carros rebaixados. Comanda a Saveiro vermelha do paredão e ronda churrasco, casa e lago com segurança próximo.',
   intel:['Passe da organização fica no galpão trancado; uniformes estão espalhados pela festa.','A bebida do Diego fica na mesa do churrasco.','No deck do lago ele telefona sozinho — ponto cego da festa.','Câmeras simples vigiam varanda, galpão e porteira.']};
 { const m=MISSIONS.find(mm=>mm.n===6); if(m)m.npcs=FARM6.npcDefs.length; }
 
@@ -5976,6 +6404,8 @@ function showBriefing(n){
   $('briefTargetName').textContent=b.targetName; $('briefTargetDesc').innerHTML=b.targetDesc;
   $('briefIntel').innerHTML=b.intel.map(o=>'<li>'+o+'</li>').join('')+(G.consequenceLog.length?'<li><b>Consequência:</b> '+Consequences.summary()+'</li>':'')+(Consequences.intel.length?'<li><b>Recorrente:</b> Helena Vaz foi identificada como informante — a gerência está mais desconfiada nesta missão.</li>':'');
   $('pauseSub').textContent='Missão 0'+n+' — '+MISSIONS[n-1].t;
+  $('briefSaveiroMusic').style.display=n===6?'block':'none';
+  AudioSys.refreshSaveiroStatus();
   renderBriefingExtras(n);
   show('briefing');
 }
@@ -5986,7 +6416,7 @@ function teardownWorld(){
   npcs.length=0; traps.length=0; poisonSpots.length=0; accidentSpots.length=0;
   roofGroups.length=0; ceilingTiles.length=0; fadedWalls=[]; exitBeacon=null;
   SUPPORT_PROPS.length=0; PROP_SUPPORTS.length=0; floorGroups={}; rainFx=null;
-  chandMesh=null; chandState='up'; chandFloorY=0; dog=null; upperGroup=null; curFloor=0; buildParent=null; navGraphCache={};
+  chandMesh=null; chandState='up'; chandFloorY=0; dog=null; upperGroup=null; farmFx=null; curFloor=0; buildParent=null; navGraphCache={};
   scene.background.setHex(0x35455c); scene.fog.color.setHex(0x35455c); scene.fog.near=75; scene.fog.far=170;
   moon.intensity=1.45; warm.position.set(0,3.6,0); warm2.position.set(14,3.4,0);
   for(const f of fx){ scene.remove(f.obj); } fx.length=0;
@@ -6045,12 +6475,13 @@ function startMission(n){
     AudioSys.init(); resetMission(n); show(null);
     $('hud').classList.add('on'); $('touchUI').classList.add('playing');
     G.mode='playing';
+    AudioSys.syncSaveiroPlayback();
     $('pauseSub').textContent='Missão 0'+n+' — '+MISSIONS[n-1].t;
     toast(MISSION_CFG[n].startToast,MISSIONS[n-1].desc);
   }catch(err){
     // qualquer falha de aparelho ao montar a missão NÃO pode virar tela travada
     // com só o som ambiente: desfaz o início e devolve o jogador ao briefing.
-    G.mode='menu'; $('hud').classList.remove('on'); $('touchUI').classList.remove('playing');
+    G.mode='menu'; AudioSys.syncSaveiroPlayback(); $('hud').classList.remove('on'); $('touchUI').classList.remove('playing');
     updateRotateHint(); show('briefing'); showStartError(err);
     return;
   }
@@ -6122,6 +6553,15 @@ $('setCam').addEventListener('change',e=>{G.settings.followCam=e.target.checked;
 $('setTouchSens').addEventListener('input',e=>{G.settings.touchSens=e.target.value/100;saveGame();});
 $('setAutoFull').addEventListener('change',e=>{G.settings.autoFull=e.target.checked;saveGame();});
 $('setMute').addEventListener('change',e=>{G.settings.mute=e.target.checked;AudioSys.setVolume(G.settings.vol);saveGame();});
+document.querySelectorAll('[data-saveiro-music]').forEach(btn=>btn.addEventListener('click',()=>{
+  const input=$('saveiroMusicFile'); if(input)input.click();
+}));
+$('saveiroMusicFile').addEventListener('change',async e=>{
+  const file=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(file)await AudioSys.loadSaveiroFile(file);
+});
+AudioSys.refreshSaveiroStatus();
 function openSettings(from){ settingsReturn=from; show('settings'); }
 $('btnSettings').addEventListener('click',()=>openSettings('menu'));
 $('btnSettings2').addEventListener('click',()=>openSettings('pause'));
@@ -6605,6 +7045,20 @@ function runDepthTests(){
     t('Missão 05: THE LAST BET — Hotel Imperial vertical, 56 NPCs, cassino e suíte',MISSIONS[4].t==='THE LAST BET'&&HOTEL5.npcDefs.length===56&&Object.keys(HOTEL5.floors).length===6&&HOTEL5.floors['1'].rooms.some(r=>r.id==='vip'&&r.card)&&HOTEL5.floors['2'].rooms.filter(r=>r.kind==='hotelroom').length===11,'subsolo/térreo/cassino/quartos/suíte/terraço');
     t('Missões novas: zonas com área de cartão e disfarces por contexto',[3,7,8,9,10].every(mi=>GEN[mi].zones.some(z=>z.card))&&HOTEL5.zones.some(z=>z.card)&&!!DISGUISES.vip&&!!DISGUISES.bellboy&&!!DISGUISES.organizer&&!!DISGUISES.farmhand&&!!DISGUISES.farmer&&!!DISGUISES.sailor&&!!DISGUISES.instructor&&!!DISGUISES.diplomat,'VIP, mensageiro, organização, caseiro, campo, tripulação, esqui, diplomata');
     t('Missão 06: LOW RIDE — fazenda brasileira, Saveiro com som, lago e casa',MISSIONS[5].t==='LOW RIDE'&&FARM6.npcDefs.length===46&&FARM6.rooms.some(r=>r.id==='lago')&&FARM6.rooms.some(r=>r.id==='varanda')&&FARM6.zones.some(z=>z.id==='som'),'46 NPCs, casa no centro superior, carros rebaixados');
+    t('Saveiro: grave analisado gera tremor e distância/mudo atenuam',(()=>{
+      const strong=new Uint8Array(512).fill(0), silence=new Uint8Array(512).fill(0);
+      for(let i=1;i<8;i++)strong[i]=245;
+      const bass=saveiroBassEnergy(strong,48000,1024);
+      return bass>0.65&&saveiroBassEnergy(silence,48000,1024)===0&&
+        saveiroBeatLevel(bass,1,2,0.8,false)>saveiroBeatLevel(bass,1,34,0.8,false)&&
+        saveiroBeatLevel(bass,1,2,0.8,true)===0&&
+        saveiroEnvelope(0,1,0.05)>saveiroEnvelope(0,1,0.005);
+    })(),'sinal sintético: perto treme, longe quase nada, mudo zera');
+    t('Saveiro: música local carregável sem upload e batida procedural padrão',
+      !!$('saveiroMusicFile')&&document.querySelectorAll('[data-saveiro-music]').length>=2&&
+      typeof AudioSys.loadSaveiroFile==='function'&&typeof AudioSys.scheduleSaveiroProcedural==='function'&&
+      typeof AudioSys.restoreSaveiroFileLocal==='function',
+      'MP3 fica no aparelho/IndexedDB local; Pages usa funk sintetizado original');
     t('Mapas únicos: nenhuma planta repetida (salas/portas diferentes, sem molde 15/27)',(()=>{
       const sig=[3,7,8,9,10].map(mi=>{ const L=GEN_MISSIONS[mi].layout;
         return Object.keys(L.rooms).length+'/'+L.doors.length; });
@@ -6683,6 +7137,7 @@ $('btnRunTests').addEventListener('click',renderTests);
 /* ---------------- LOOP PRINCIPAL ---------------- */
 loadGame();
 buildWorld(); buildNPCs(NPC_DEFS); buildRoofs(); buildLifeProps(); applyDisguise('suit'); applySettingsToUI(); buildMissionGrid(); updateObjectives();
+AudioSys.restoreSaveiroFileLocal();
 const clock=new THREE.Clock();
 let firstFrame=true, frameSkip=0;
 function loop(){
@@ -6696,6 +7151,7 @@ function loop(){
   // do renderer.render se repete a cada quadro e a tela congela para sempre
   // com só o som ambiente tocando — o travamento relatado ao iniciar a missão.
   try{
+  AudioSys.syncSaveiroPlayback();
   if(G.mode==='playing'){
     G.time+=dt;
     if(G.camOffT>0)G.camOffT-=dt;
