@@ -103,7 +103,7 @@
       .elevator-floors{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
       .elevator-floors .btn{min-height:52px;padding:.55rem .45rem}
       /* ---------- pause / settings / end ---------- */
-      .centerbox{margin:auto;background:var(--panel);border:1px solid var(--line);padding:2rem clamp(1.2rem,4vw,2.6rem);max-width:520px;width:calc(100% - 2rem);text-align:center}
+      .centerbox{margin:auto;background:var(--panel);border:1px solid var(--line);padding:2rem clamp(1.2rem,4vw,2.6rem);max-width:520px;width:calc(100% - 2rem);max-height:calc(100dvh - 1rem);overflow-y:auto;text-align:center}
       .centerbox h2{font-size:1.9rem;margin-bottom:.4rem}
       .centerbox .sub2{color:var(--ink-dim);margin-bottom:1.4rem}
       .centerbox nav{display:flex;flex-direction:column;gap:.55rem}
@@ -742,7 +742,7 @@ const AudioSys={
   ctx:null,master:null,ambientGain:null,murmurGain:null,tensionGain:null,started:false,muted:false,musicT:2,musicStep:0,noiseBuffer:null,
   saveiroInput:null,saveiroAnalyser:null,saveiroDistanceGain:null,saveiroFreq:null,saveiroAudioEl:null,saveiroMediaSource:null,
   saveiroSourceType:'procedural',saveiroFileName:'',saveiroObjectUrl:'',saveiroPendingBlob:null,saveiroPendingName:'',
-  saveiroBass:0,saveiroPulse:0,saveiroBeat:0,saveiroDistance:1,saveiroPhase:0,saveiroStep:0,saveiroNextTime:0,saveiroLastBass:0,
+  saveiroBass:0,saveiroPulse:0,saveiroBeat:0,saveiroDistance:1,saveiroPhase:0,saveiroStep:0,saveiroNextTime:0,saveiroLastBass:0,saveiroPlayRetryAt:0,
   init(){ if(this.started)return; try{
     this.ctx=new (window.AudioContext||window.webkitAudioContext)();
     const comp=this.ctx.createDynamicsCompressor();
@@ -826,8 +826,9 @@ const AudioSys={
       updateSaveiroMusicStatus('Arquivo grande demais para guardar neste navegador (máximo 28 MB). A batida procedural continua ativa.');
       return false;
     }
-    this.init();
-    if(this.ctx&&this.ctx.state==='suspended')try{ await this.ctx.resume(); }catch(e){}
+    // Se ainda não entrou numa missão, só guarda o arquivo localmente; o
+    // AudioContext nasce no clique de iniciar, sem ambiente tocando no menu.
+    if(this.started&&this.ctx&&this.ctx.state==='suspended')try{ await this.ctx.resume(); }catch(e){}
     const ok=this.attachSaveiroBlob(file,file.name||'música local',true);
     if(ok){
       this.saveSaveiroFileLocal(file);
@@ -874,7 +875,10 @@ const AudioSys={
     if(this.saveiroAudioEl){
       if(active&&this.saveiroSourceType==='file'){
         if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
-        if(this.saveiroAudioEl.paused)this.saveiroAudioEl.play().catch(()=>{});
+        if(this.saveiroAudioEl.paused&&performance.now()>=this.saveiroPlayRetryAt){
+          this.saveiroPlayRetryAt=performance.now()+1200;
+          this.saveiroAudioEl.play().catch(()=>{});
+        }
       } else if(!this.saveiroAudioEl.paused)this.saveiroAudioEl.pause();
     }
     if(active&&this.saveiroSourceType==='procedural'&&this.saveiroNextTime<this.ctx.currentTime-0.05){
