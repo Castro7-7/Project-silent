@@ -32,7 +32,7 @@ Abra o link acima ou rode localmente (veja abaixo). Entre na missão, leia o bri
 - **Q** — moeda de distração · **V** — garrafa arremessável
 - **I / TAB** — inventário / objetivos
 
-Guardas enxergam dentro de um cone de visão e paredes bloqueiam a vista. A barra de detecção enche quando alguém te observa fazendo algo errado: área restrita com o disfarce errado, agachado colado num guarda, carregando um corpo ou sendo reconhecido por quem conhece o dono da roupa.
+Guardas enxergam dentro de um cone de visão e paredes bloqueiam a vista. Entrar em área VIP ou restrita com o disfarce errado não vira tiroteio na hora: o guarda aborda, avisa com fala na tela e dá um prazo para sair — obedecer encerra o assunto, insistir (ou sacar uma arma) escala para combate. Civis que notam algo estranho olham, fogem ou avisam a segurança; quem investiga vai ao ponto da evidência, procura por um tempo limitado e desiste se você quebrar a linha de visão.
 
 ### Celular
 

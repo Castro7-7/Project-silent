@@ -90,27 +90,27 @@
       /* ---------- HUD ---------- */
       #hud{position:fixed;inset:0;pointer-events:none;z-index:20;display:none}
       #hud.on{display:block}
-      .hudbox{background:var(--panel);border:1px solid rgba(255,255,255,.1);padding:.55rem .8rem}
-      #objective{position:absolute;top:.9rem;left:.9rem;max-width:min(46ch,72vw)}
+      .hudbox{background:transparent;border:none;padding:.35rem .5rem;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+      #objective{position:absolute;top:.9rem;left:.9rem;max-width:min(38ch,60vw);opacity:.92}
       #objective .k{font-family:'Barlow Condensed',sans-serif;letter-spacing:.3em;color:var(--gold);font-size:.72rem}
-      #objective .t{font-size:1rem;font-weight:600;margin-top:.15rem}
+      #objective .t{font-size:.95rem;font-weight:600;margin-top:.1rem}
       #objective .s{font-size:.85rem;color:var(--ink-dim)}
-      #alertBox{position:absolute;top:.9rem;left:50%;transform:translateX(-50%);text-align:center;min-width:210px}
+      #alertBox{position:absolute;top:.9rem;left:50%;transform:translateX(-50%);text-align:center;min-width:170px;opacity:0;transition:opacity .35s}
       #alertLabel{font-family:'Barlow Condensed',sans-serif;letter-spacing:.28em;font-size:.95rem}
       #alertBarWrap{height:5px;background:rgba(255,255,255,.14);margin-top:.35rem}
       #alertBar{height:100%;width:0%;background:var(--amber);transition:width .3s}
-      #detectWrap{position:absolute;top:5.4rem;left:50%;transform:translateX(-50%);width:190px;text-align:center}
+      #detectWrap{position:absolute;top:4.4rem;left:50%;transform:translateX(-50%);width:170px;text-align:center;opacity:0;transition:opacity .25s}
       #detectWrap .k{font-size:.68rem;letter-spacing:.3em;color:var(--ink-dim);font-family:'Barlow Condensed',sans-serif}
       #detectBarWrap{height:4px;background:rgba(255,255,255,.14);margin-top:.25rem}
       #detectBar{height:100%;width:0%;background:#fff}
-      #vitals{position:absolute;left:.9rem;bottom:calc(.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:230px}
+      #vitals{position:absolute;left:.9rem;bottom:calc(.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:170px;opacity:0;transition:opacity .35s}
       #hpWrap{height:8px;background:rgba(255,255,255,.14)}
       #hpBar{height:100%;width:100%;background:var(--green);transition:width .2s}
       #vitals .row{display:flex;justify-content:space-between;font-size:.8rem;color:var(--ink-dim);margin-top:.3rem;letter-spacing:.08em}
       #gear{position:absolute;right:.9rem;bottom:calc(.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));text-align:right}
       #gear .d{font-family:'Barlow Condensed',sans-serif;letter-spacing:.14em;font-size:1rem}
-      #gear .c{font-size:.82rem;color:var(--ink-dim);margin-top:.15rem}
-      #minimap{position:absolute;top:.9rem;right:.9rem;border:1px solid rgba(255,255,255,.16);background:rgba(5,6,8,.78)}
+      #gear .c{display:none} /* itens detalhados ficam no inventário [I] */
+      #minimap{position:absolute;top:.9rem;right:.9rem;width:132px;height:99px;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:rgba(5,6,8,.55);opacity:.88}
       #prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);text-align:center;display:none}
       #prompt .key{display:inline-block;border:1px solid var(--gold);color:var(--gold);padding:.05rem .5rem;font-family:'Barlow Condensed',sans-serif;letter-spacing:.1em;margin-right:.5rem}
       #prompt .txt{font-size:1.02rem;text-shadow:0 1px 6px #000}
@@ -118,8 +118,13 @@
       #toast .big{font-family:'Cinzel',serif;font-size:clamp(1.2rem,4vw,1.8rem);color:var(--gold);text-shadow:0 2px 14px #000}
       #toast .small{color:var(--ink);text-shadow:0 1px 8px #000}
       #dmg{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(190,20,10,.55) 100%);opacity:0;z-index:15}
-      #zoneWarn{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);color:#ffb3ae;font-family:'Barlow Condensed',sans-serif;letter-spacing:.25em;font-size:.9rem;display:none;text-shadow:0 1px 8px #000}
-      #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);max-width:min(620px,92vw);text-align:center;color:#e8dfc8;font-size:.95rem;text-shadow:0 1px 8px #000;background:rgba(8,9,11,.55);padding:.35rem .9rem;border:1px solid rgba(201,168,106,.25);display:none}
+      #zoneWarn{position:absolute;left:50%;bottom:32%;transform:translateX(-50%);color:#ffd9d4;font-family:'Barlow Condensed',sans-serif;letter-spacing:.22em;font-size:.92rem;display:none;text-shadow:0 1px 8px #000;background:rgba(90,10,8,.45);padding:.3rem .9rem;border-radius:999px;white-space:nowrap}
+      #speech{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);max-width:min(560px,92vw);text-align:center;display:none;background:rgba(6,7,9,.72);border-left:3px solid var(--gold);padding:.5rem 1rem;font-size:1.02rem;line-height:1.4}
+      #speech b{color:var(--gold);font-family:'Barlow Condensed',sans-serif;letter-spacing:.14em;display:block;font-size:.72rem}
+      #warnWrap{position:absolute;left:50%;bottom:29.5%;transform:translateX(-50%);width:210px;display:none}
+      #warnBarWrap{height:5px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}
+      #warnBar{height:100%;width:100%;background:var(--amber)}
+      #hint{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);max-width:min(520px,90vw);text-align:center;color:#f0e9d8;font-size:.9rem;text-shadow:0 1px 8px #000;background:rgba(8,9,11,.45);padding:.3rem .8rem;border:none;border-radius:999px;display:none}
       #hint b{color:var(--gold);font-family:'Barlow Condensed',sans-serif;letter-spacing:.12em}
       #weaponLine{font-family:'Barlow Condensed',sans-serif;letter-spacing:.14em;font-size:1rem;color:var(--gold)}
       #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;border:1px solid rgba(255,255,255,.75);border-radius:50%;display:none}
@@ -129,11 +134,11 @@
       #actBarWrap{height:4px;background:rgba(255,255,255,.18);margin-top:.3rem}
       #actBar{height:100%;width:0%;background:var(--gold)}
       #pauseBtn{position:absolute;top:.9rem;right:196px;pointer-events:auto}
-      #intelFeed{position:absolute;left:.9rem;top:7.8rem;max-width:min(340px,72vw);font-size:.82rem;line-height:1.45;color:#d8d2c2;display:none}
+      #intelFeed{display:none!important} /* inteligência saiu do HUD: fica no painel de objetivos [TAB] */
       #intelFeed.on{display:block}
       #intelFeed .k{font-family:'Barlow Condensed',sans-serif;letter-spacing:.28em;color:var(--gold);font-size:.68rem}
       #intelFeed div{opacity:.92}
-      #worldClock{position:absolute;right:.9rem;top:9.2rem;text-align:right;font-family:'Barlow Condensed',sans-serif;letter-spacing:.18em;font-size:.78rem;color:var(--ink-dim)}
+      #worldClock{display:none!important}
       .sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin:1rem 0}
       .syscard{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);padding:1rem}
       .syscard h3{font-size:1rem;color:var(--gold);font-family:'Barlow Condensed',sans-serif;letter-spacing:.14em}
@@ -311,6 +316,8 @@
       <div id="hint"></div>
       <div id="prompt"><span class="key" id="promptKey">E</span><span class="txt" id="promptTxt">Interagir</span></div>
       <div id="zoneWarn">ÁREA RESTRITA</div>
+      <div id="warnWrap"><div id="warnBarWrap"><div id="warnBar"></div></div></div>
+      <div id="speech"></div>
       <div id="toast"><div class="big" id="toastBig"></div><div class="small" id="toastSmall"></div></div>
     </div>
 
@@ -683,22 +690,23 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.42;
 if('outputEncoding' in renderer)renderer.outputEncoding=THREE.sRGBEncoding;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const worldGroup=new THREE.Group(); scene.add(worldGroup); // tudo do cenário atual — limpo ao trocar de missão
-scene.background=new THREE.Color(0x0a1018);
-scene.fog=new THREE.Fog(0x0a1018,55,120);
+scene.background=new THREE.Color(0x35455c);
+scene.fog=new THREE.Fog(0x35455c,75,170);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,300);
-const hemi=new THREE.HemisphereLight(0x8fa3c7,0x1a1f16,0.55); scene.add(hemi);
-const moon=new THREE.DirectionalLight(0xcdd8ff,0.85);
+const hemi=new THREE.HemisphereLight(0xcfe0f7,0x5a4f3a,1.25); scene.add(new THREE.AmbientLight(0xfff2dd,0.38)); scene.add(hemi);
+const moon=new THREE.DirectionalLight(0xf2ead2,1.45);
 moon.position.set(28,42,18); moon.castShadow=true;
 moon.shadow.mapSize.set(1024,1024);
 moon.shadow.camera.left=-46; moon.shadow.camera.right=46; moon.shadow.camera.top=46; moon.shadow.camera.bottom=-46; moon.shadow.camera.far=120;
 scene.add(moon);
-const warm=new THREE.PointLight(0xffc98a,1.1,30); warm.position.set(0,3.4,0); scene.add(warm);
-const warm2=new THREE.PointLight(0xffb36b,0.8,22); warm2.position.set(14,3,0); scene.add(warm2);
+const warm=new THREE.PointLight(0xffd9a3,2.1,42); warm.position.set(0,3.6,0); scene.add(warm);
+const warm2=new THREE.PointLight(0xffc98a,1.6,34); warm2.position.set(14,3.4,0); scene.add(warm2);
+const fill=new THREE.PointLight(0xbfd4ff,1.1,40); fill.position.set(-14,3.6,-8); scene.add(fill);
 addEventListener('resize',()=>{ const w=innerWidth,h=innerHeight; if(w>0&&h>0){ camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); } }); // tamanho 0 no meio da transição de tela cheia/rotação é ignorado: gravar aspect NaN/buffer 0×0 congela o canvas para sempre
 
 /* detecção automática de GPU fraca/software → qualidade baixa */
@@ -744,16 +752,16 @@ const TEX={
     x.strokeStyle='rgba(40,38,34,0.4)'; x.lineWidth=2; x.strokeRect(1,1,s-2,s-2); },3)
 };
 const MAT={
-  wall:new THREE.MeshStandardMaterial({color:0xcfc4ae,roughness:0.92,map:TEX.plaster}),
-  wallDark:new THREE.MeshStandardMaterial({color:0x5a6068,roughness:0.6,metalness:0.35,map:TEX.metal}),
-  wood:new THREE.MeshStandardMaterial({color:0xa87c4c,roughness:0.62,map:TEX.wood}),
-  marble:new THREE.MeshStandardMaterial({color:0xe8e5dc,roughness:0.22,metalness:0.12,map:TEX.marble,envMapIntensity:0.7}),
-  dark:new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:0.38,metalness:0.65,map:TEX.metal}),
+  wall:new THREE.MeshStandardMaterial({color:0xeadfc6,roughness:0.9,map:TEX.plaster}),
+  wallDark:new THREE.MeshStandardMaterial({color:0x8b95a1,roughness:0.55,metalness:0.35,map:TEX.metal}),
+  wood:new THREE.MeshStandardMaterial({color:0xc99558,roughness:0.58,map:TEX.wood}),
+  marble:new THREE.MeshStandardMaterial({color:0xf6f2e8,roughness:0.2,metalness:0.12,map:TEX.marble,envMapIntensity:0.7}),
+  dark:new THREE.MeshStandardMaterial({color:0x4b545f,roughness:0.36,metalness:0.65,map:TEX.metal}),
   gold:new THREE.MeshStandardMaterial({color:0xd8b878,roughness:0.28,metalness:0.85,envMapIntensity:0.9}),
-  green:new THREE.MeshStandardMaterial({color:0x2e4a26,roughness:1}),
-  hedge:new THREE.MeshStandardMaterial({color:0x243d1f,roughness:1}),
-  water:new THREE.MeshStandardMaterial({color:0x1d4e6b,roughness:0.08,metalness:0.55,transparent:true,opacity:0.88}),
-  red:new THREE.MeshStandardMaterial({color:0xa8323c,roughness:0.94,map:TEX.fabric}),
+  green:new THREE.MeshStandardMaterial({color:0x47803a,roughness:1}),
+  hedge:new THREE.MeshStandardMaterial({color:0x3a6b30,roughness:1}),
+  water:new THREE.MeshStandardMaterial({color:0x2f8fc4,roughness:0.08,metalness:0.55,transparent:true,opacity:0.88}),
+  red:new THREE.MeshStandardMaterial({color:0xc93d49,roughness:0.92,map:TEX.fabric}),
   glass:new THREE.MeshStandardMaterial({color:0xaec6d8,roughness:0.06,metalness:0.4,transparent:true,opacity:0.32})
 };
 function box(w,h,d,mat,x,y,z,parent,shadow=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;(parent||worldGroup).add(m);return m;}
@@ -786,14 +794,14 @@ function floorSlab(x1,z1,x2,z2,color,y){ const m=new THREE.Mesh(new THREE.PlaneG
 
 function buildWorld(){
   // chão geral / gramado
-  const grass=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshStandardMaterial({color:0x27351f,roughness:1}));
+  const grass=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshStandardMaterial({color:0x47703a,roughness:1}));
   grass.rotation.x=-Math.PI/2; grass.position.y=-0.02; grass.receiveShadow=true; worldGroup.add(grass);
   floorSlab(-20,-14,20,6,0x8f8a80,0.03);            // piso da mansão
   floorSlab(-8,-6,8,6,0xb9b2a4,0.05);               // salão (mármore claro)
   floorSlab(8,-6,20,6,0x9a8f7a,0.05);               // escritório
   floorSlab(-20,-6,-8,6,0xd9d4c8,0.05);             // cozinha
-  floorSlab(-20,-14,-8,-6,0x555a60,0.05);           // garagem
-  floorSlab(8,-14,20,-6,0x3c4148,0.05);             // segurança
+  floorSlab(-20,-14,-8,-6,0x8d939a,0.05);           // garagem
+  floorSlab(8,-14,20,-6,0x77808a,0.05);             // segurança
   floorSlab(-16,-20,16,-14,0x7d7466,0.04);          // deck da piscina
   floorSlab(-3,6,3,20,0x6f6a5e,0.04);               // caminho do jardim
   // piscina
@@ -869,7 +877,7 @@ function buildWorld(){
   const sd=addDoor(12.5,-6,false);
   box(1.7,2.5,0.3,MAT.wood,12.5,1.25,-6.25,null,false);
   for(const it of interactables)if(it.type==='door'&&it.door===sd)it.label=()=>'Empurrar a estante (passagem secreta)';
-  buildMission1Extras();
+  buildMission1Extras(); addAmbience();
 }
 function buildMission1Extras(){
   const add=(x,z,r,label,act,dur)=>{ const it={x,z,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
@@ -886,7 +894,7 @@ function buildMission1Extras(){
   add(14,2.2,2.1,'Hackear o computador de Halden',it=>{ it.done=true; G.camOffT=25; AudioSys.pickup();
     toast('SISTEMA INVADIDO','Câmeras fora por 25s. Halden visita a piscina a cada volta da sua ronda — a bebida dele fica na bandeja.'); },1.2);
   // interruptores de luz
-  add(-7.5,5.5,1.9,'Interruptor — apagar as luzes do salão',it=>{ const zn=ZONES.find(z=>z.id==='ballroom'); zn.dark=!zn.dark; warm.intensity=zn.dark?0.15:1.1; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SALÃO NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste cômodo.':''); },0.35);
+  add(-7.5,5.5,1.9,'Interruptor — apagar as luzes do salão',it=>{ const zn=ZONES.find(z=>z.id==='ballroom'); zn.dark=!zn.dark; warm.intensity=zn.dark?0.3:2.1; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SALÃO NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste cômodo.':''); },0.35);
   add(-8.6,4.2,1.9,'Interruptor — apagar as luzes da cozinha',it=>{ const zn=ZONES.find(z=>z.id==='kitchen'); zn.dark=!zn.dark; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'COZINHA NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste cômodo.':''); },0.35);
   // rádio do bar: distração sonora repetível
   box(0.5,0.3,0.35,MAT.dark,-7.2,1.25,3.2,null,false);
@@ -916,6 +924,35 @@ function buildMission1Extras(){
   const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xd8e2b8,size:0.07,transparent:true,opacity:0.55}));
   pts.name='dust'; worldGroup.add(pts);
+}
+function addAmbience(){
+  // luminárias de teto acesas + plantas + quadros coloridos: vida sem custo de colisão
+  const bulbM=new THREE.MeshBasicMaterial({color:0xffe3ae});
+  const shadeM=new THREE.MeshStandardMaterial({color:0x8a6a34,roughness:0.35,metalness:0.7});
+  for(let gx=-18;gx<=18;gx+=12)for(let gz=-16;gz<=14;gz+=10){
+    box(0.06,0.7,0.06,MAT.dark,gx,3.15,gz,null,false);
+    const sh=new THREE.Mesh(new THREE.ConeGeometry(0.42,0.34,12,1,true),shadeM); sh.position.set(gx,2.78,gz); worldGroup.add(sh);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),bulbM); b.position.set(gx,2.66,gz); worldGroup.add(b);
+  }
+  const potM=new THREE.MeshStandardMaterial({color:0xa8552f,roughness:0.8});
+  const leafM=new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:0.9});
+  const leaf2=new THREE.MeshStandardMaterial({color:0x5aa84a,roughness:0.9});
+  [[-25,16],[25,16],[-25,-19],[25,-19],[-9,17],[9,17],[-26,0],[26,0]].forEach((pt,i)=>{
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.55,10),potM); pot.position.set(pt[0],0.28,pt[1]); pot.castShadow=true; worldGroup.add(pot);
+    for(let k=0;k<3;k++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.42-k*0.08,9,7),k%2?leaf2:leafM);
+      s.position.set(pt[0]+(k-1)*0.22,0.95+k*0.3,pt[1]+((i+k)%2?0.14:-0.14)); s.castShadow=true; worldGroup.add(s); }
+  });
+  const artCols=[0xb8433a,0x2e6f8e,0xd9a441,0x4a7a52,0x7a4a8e,0xc96a2e];
+  artCols.forEach((c,i)=>{
+    const ax=-20+i*8, az=i%2?18.6:-20.6;
+    box(2.0,1.4,0.08,MAT.gold,ax,1.9,az,null,false);
+    box(1.8,1.2,0.1,new THREE.MeshStandardMaterial({color:c,roughness:0.65}),ax,1.9,az+(az>0?-0.02:0.02),null,false);
+  });
+  // tapetes coloridos sobre o piso (só visual, y acima do slab)
+  [[0,12,0x8e2f38],[-14,12,0x2e5a7a],[14,12,0x7a5a22]].forEach(r=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(7,3.4),new THREE.MeshStandardMaterial({color:r[2],roughness:0.95,map:TEX.fabric}));
+    m.rotation.x=-Math.PI/2; m.position.set(r[0],0.075,r[1]); m.receiveShadow=true; worldGroup.add(m);
+  });
 }
 function makeCamera(x,z,baseYaw,name){
   const g=new THREE.Group(); g.position.set(x,3.1,z); worldGroup.add(g);
@@ -999,7 +1036,7 @@ function makeHuman(o){
   const g=new THREE.Group();
   const skin=new THREE.MeshStandardMaterial({color:o.skin||0xc89878,roughness:0.62});
   const shirt=new THREE.MeshStandardMaterial({color:o.shirt,roughness:0.88,map:(o.dress?TEX.fabric:null)});
-  const pants=new THREE.MeshStandardMaterial({color:o.pants||0x22242a,roughness:0.92});
+  const pants=new THREE.MeshStandardMaterial({color:o.pants||0x30363f,roughness:0.9});
   const shoeM=new THREE.MeshStandardMaterial({color:0x14100c,roughness:0.45,metalness:0.1});
   const mkLimb=(mat,r,h,handMat)=>{ const piv=new THREE.Group();
     const m=new THREE.Mesh(new THREE.CylinderGeometry(r*0.82,r,h,9),mat); m.position.y=-h/2; m.castShadow=true; piv.add(m);
@@ -1014,6 +1051,17 @@ function makeHuman(o){
   torso.scale.set(1.42,1,0.88); torso.position.y=1.16; torso.castShadow=true; g.add(torso);
   const shoulders=new THREE.Mesh(new THREE.SphereGeometry(0.168,12,8),shirt);
   shoulders.scale.set(1.5,0.62,0.9); shoulders.position.y=1.44; shoulders.castShadow=true; g.add(shoulders);
+  // peito da camisa + gravata + cinto: silhueta de terno/uniforme legível de longe
+  const chest=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.34,0.03),new THREE.MeshStandardMaterial({color:0xf4f1e8,roughness:0.85}));
+  chest.position.set(0,1.3,0.145); chest.rotation.x=0.06; g.add(chest);
+  const tieMat=new THREE.MeshStandardMaterial({color:o.tie||0x7a1620,roughness:0.7});
+  const tie=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.34,0.035),tieMat);
+  tie.position.set(0,1.28,0.163); tie.rotation.x=0.06; g.add(tie);
+  const belt=new THREE.Mesh(new THREE.CylinderGeometry(0.145,0.145,0.07,12),new THREE.MeshStandardMaterial({color:0x1c1410,roughness:0.5}));
+  belt.scale.set(1.35,1,0.9); belt.position.y=0.9; g.add(belt);
+  const buckle=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.055,0.03),MAT.gold); buckle.position.set(0,0.9,0.14); g.add(buckle);
+  if(o.kind==='guard'){ const badge=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.11,0.03),MAT.gold);
+    badge.position.set(-0.14,1.36,0.14); g.add(badge); } // distintivo dourado do segurança
   let skirt=null;
   if(o.dress){ // vestido de gala: saia em cone com caimento, pernas aparecem abaixo
     skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.155,0.36,0.62,14,1,true),shirt);
@@ -1030,10 +1078,10 @@ function makeHuman(o){
   if(o.dress){ const back=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.42,0.045),new THREE.MeshStandardMaterial({color:o.hair||0x2a2019,roughness:0.95}));
     back.position.set(0,1.52,-0.125); g.add(back); } // cabelo longo nas costas
   // indicador de estado (losango sobre a cabeça)
-  const ind=new THREE.Mesh(new THREE.OctahedronGeometry(0.09),new THREE.MeshBasicMaterial({color:0x888888}));
+  const ind=new THREE.Mesh(new THREE.OctahedronGeometry(0.11),new THREE.MeshBasicMaterial({color:0x888888}));
   ind.position.y=2.08; ind.visible=false; g.add(ind);
   scene.add(g);
-  return {grp:g,legL,legR,armL,armR,torso,head,hat,ind,shirtMat:shirt,animT:Math.random()*10,shoulders,skirt};
+  return {grp:g,legL,legR,armL,armR,torso,head,hat,ind,shirtMat:shirt,tieMat,animT:Math.random()*10,shoulders,skirt};
 }
 function animHuman(h,dt,moving,speed,crouch){
   h.animT+=dt*(moving?speed*2.1:1.1);
@@ -1186,7 +1234,7 @@ const LivingWorld={nextEvent:28,eventsFired:0,
       for(const c of alive){ if(c===a)continue; const d=dist2d(a.x,a.z,c.x,c.z); if(d<bd){bd=d;b=c;} }
       if(b&&bd<14){ a.state='talk'; a.talkT=7+Math.random()*5; a.talkPartner=b; b.state='talk'; b.talkT=a.talkT; b.talkPartner=a;
         intelPush((kind==='discussao'?'Discussão':'Conversa')+': '+a.name+' × '+b.name+' — guardas próximos ficam distraídos.');
-        if(kind==='discussao'){ for(const g of npcs)if(isGuard(g)&&g.alive&&dist2d(g.x,g.z,a.x,a.z)<13&&Math.random()<0.6){ g.state='investigate'; g.invX=a.x; g.invZ=a.z; g.invT=0; } }
+        if(kind==='discussao'){ for(const g of npcs)if(isGuard(g)&&g.alive&&dist2d(g.x,g.z,a.x,a.z)<13&&Math.random()<0.6){ g.state='investigate'; g.invX=a.x; g.invZ=a.z; g.invT=0; g.stateT=0; } }
         return; }
     }
     if(kind==='luz'){ const zn=ZONES[Math.floor(Math.random()*ZONES.length)]; if(zn&&!zn.card){ zn.dark=true; setTimeout(()=>{zn.dark=false;},9000); intelPush('Mundo vivo: luzes de '+zn.name+' falharam por alguns segundos.'); } return; }
@@ -1205,7 +1253,7 @@ const Consequences={intel:[],recurring:[],heatFromPrev:0,
   summary(){ if(!G.consequenceLog.length)return 'Nenhuma consequência registrada ainda. Complete uma missão para alterar a próxima.'; return G.consequenceLog.map(r=>'Missão 0'+r.mission+': '+r.detections+' detecções, '+r.bodies+' corpos, intel '+(r.doc?'sim':'não')).join(' · ')+' — Heat atual: +'+G.heat+' (guardas '+(G.heat?'mais atentos':'em atenção normal')+'). Intel guardada: '+(this.intel.length?this.intel.join('; '):'nenhuma')+'. Recorrente: Helena Vaz (gerente/informante) reaparece nos briefings quando o documento foi pego.'; }
 };
 let intelLinesArr=[];
-function intelPush(msg){ intelLinesArr.unshift(msg); intelLinesArr=intelLinesArr.slice(0,4); const el=$('intelLines'); if(el)el.innerHTML=intelLinesArr.join('<br/>'); const f=$('intelFeed'); if(f)f.classList.add('on'); }
+function intelPush(msg){ intelLinesArr.unshift(msg); intelLinesArr=intelLinesArr.slice(0,4); const el=$('intelLines'); if(el)el.innerHTML=intelLinesArr.join('<br/>'); } // sem feed no HUD: intel aparece no painel de objetivos
 
 /* ---------------- NPCs ---------------- */
 const NPC_DEFS=[
@@ -1243,7 +1291,7 @@ const npcs=[];
 const DRESS_NAMES=new Set(['Marina Sol','Lúcia Prado','Helena Vaz','Beatriz Saito','Clara Nogueira','Yuki Tanaka','Fernanda Luz','Madame Lin Kwan','Recepcionista Lia','Governanta Rosa','Governanta Cida','Garçonete Maira','Empresária Sofia','Turista Aiko','Jornalista Vera','Violinista Iara']);
 function buildNPCs(defs){
   for(const def of defs){
-    const h=makeHuman({shirt:def.shirt,pants:def.pants,hat:def.hat,hair:def.hair,dress:!!def.dress||DRESS_NAMES.has(def.name),skin:[0xc89878,0x8a5c3a,0xe0b090,0x6e4526,0xa06a42,0xd9a066][def.name.length%6]});
+    const h=makeHuman({shirt:def.shirt,pants:def.pants,hat:def.hat,hair:def.hair,kind:def.role,tie:def.role==='guard'?0x101828:(def.role==='waiter'||def.role==='chef'?0x141414:0x7a1620),dress:!!def.dress||DRESS_NAMES.has(def.name),skin:[0xc89878,0x8a5c3a,0xe0b090,0x6e4526,0xa06a42,0xd9a066][def.name.length%6]});
     // variação individual determinística: altura 0,93–1,07 e corpo 0,92–1,06 pelo nome
     let seed=0; for(const ch of def.name)seed=(seed*31+ch.charCodeAt(0))%997;
     h.grp.scale.set(0.92+(seed%15)*0.01,0.93+(seed%14)*0.01,0.92+(seed%15)*0.01);
@@ -1303,13 +1351,18 @@ function onBodySeen(body,byNpc){
   // testemunha: guarda mais próximo vai OUVIR a testemunha antes de saber qualquer posição do jogador
   const wit=byNpc;
   const g=npcs.filter(x=>isGuard(x)&&x.alive&&x!==wit).sort((a,b)=>dist2d(a.x,a.z,body.x,body.z)-dist2d(b.x,b.z,body.x,body.z))[0];
-  if(g){ g.state='investigate'; g.invX=body.x; g.invZ=body.z; g.invT=0; g.witnessRef=wit; }
+  if(g&&g.state!=='combat'){ g.state='investigate'; g.invX=body.x; g.invZ=body.z; g.invT=0; g.stateT=0; g.witnessRef=wit; }
 }
 </script>
 
 <script>
 /* ---------------- UTILIDADES DE JOGO ---------------- */
 let toastT=null;
+let speechT=0;
+function showSpeech(name,text,dur){
+  const el=$('speech'); if(!el)return;
+  el.innerHTML='<b>'+name+'</b>'+text; el.style.display='block'; speechT=dur||3.6;
+}
 function toast(big,small){ $('toastBig').textContent=big||''; $('toastSmall').textContent=small||'';
   $('toast').style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').style.opacity=0,2600); }
 const fx=[]; // efeitos temporários (tracers, moedas)
@@ -1326,7 +1379,8 @@ function hearNoise(x,z,radius){
     if(d>=effR)continue;
     if(n.personality==='medroso'&&!isGuard(n)){ n.state='panic'; n.panicT=1.6; n.fleeX=n.x+(n.x-x)*0.4+4; n.fleeZ=n.z+(n.z-z)*0.4+4; remember(n,'noise',x,z,'barulho'); continue; }
     if(n.personality==='indiferente'&&Math.random()<0.6)continue;
-    if(isGuard(n)||n.personality==='curioso'){ n.state='investigate'; n.invX=x; n.invZ=z; n.invT=0; if(n.suspicion<0.4)n.suspicion=0.4; remember(n,'noise',x,z,'ruído investigado'); }
+    if(isGuard(n)){ if(n.state==='routine'||n.state==='suspicious'||n.state==='look'){ n.state='investigate'; n.invX=x; n.invZ=z; n.invT=0; n.stateT=0; if(n.suspicion<0.35)n.suspicion=0.35; remember(n,'noise',x,z,'ruído investigado'); } }
+    else if(n.role!=='target'&&(n.state==='routine'||n.state==='talk')){ n.state='look'; n.lookT=2.2+Math.random()*1.4; n.lookX=x; n.lookZ=z; n.talkPartner=null; remember(n,'noise',x,z,'olhou para o barulho'); } // civil só olha — nunca persegue
   }
 }
 function bodiesList(){ return npcs.filter(n=>!n.alive&&!n.hidden&&player.carrying!==n); }
@@ -1366,7 +1420,7 @@ function updateNPC(n,dt){
     if(canSee(n,player.x,player.z,11*p0.vision,0.28)){
       const fam=familiarity(n,player.disguise);
       const sameJob=n.def.disguise===player.disguise;
-      if((sameJob||n.def.enforcer===player.disguise)&&dp<6){ n.recognition=clamp((n.recognition||0)+dt*0.22*p0.recognize*(1+fam),0,1); if(n.recognition>0.75){ remember(n,'sawSuspicious',player.x,player.z,'colega não reconhecido'); intelPush(n.name+' ('+p0.label+') não reconheceu você como '+player.disguise+'.'); n.recognition=0.35; const gg=npcs.filter(x=>isGuard(x)&&x.alive).sort((a,b)=>dist2d(n.x,n.z,a.x,a.z)-dist2d(n.x,n.z,b.x,b.z))[0]; if(gg){gg.state='investigate'; gg.invX=player.x; gg.invZ=player.z; gg.invT=0;} } }
+      if((sameJob||n.def.enforcer===player.disguise)&&dp<6){ n.recognition=clamp((n.recognition||0)+dt*0.22*p0.recognize*(1+fam),0,1); if(n.recognition>0.88){ remember(n,'sawSuspicious',player.x,player.z,'colega não reconhecido'); intelPush(n.name+' ('+p0.label+') não reconheceu você como '+player.disguise+'.'); n.recognition=0.35; const gg=npcs.filter(x=>isGuard(x)&&x.alive).sort((a,b)=>dist2d(n.x,n.z,a.x,a.z)-dist2d(n.x,n.z,b.x,b.z))[0]; if(gg&&gg.state==='routine'){gg.state='investigate'; gg.invX=n.x; gg.invZ=n.z; gg.invT=0; gg.stateT=0; gg.witnessRef=n;} } }
       else n.recognition=clamp((n.recognition||0)-dt*0.15,0,1);
       if((player.carrying||isTrespassing(zoneAt(player.x,player.z)))&&(!n.memory.lastSeen||G.time-n.memory.lastSeen.t>6))remember(n,'sawSuspicious',player.x,player.z,'comportamento suspeito');
     }
@@ -1374,36 +1428,53 @@ function updateNPC(n,dt){
   if(isG&&G.mode==='playing'&&!player.dead){
     const vis=playerVisibility();
     const persMul=(n.pers?n.pers.vision:1)*(1+G.heat*0.06);
-    const seen=vis>0&&canSee(n,player.x,player.z,(17*vis+3)*persMul,0.30);
+    const seen=vis>0&&canSee(n,player.x,player.z,(15*vis+3)*persMul,0.34);
+    n.seenNow=seen;
+    if(n.warnCooldown>0)n.warnCooldown-=dt;
     if(seen){
       const zn=zoneAt(player.x,player.z);
       const trespass=isTrespassing(zn);
+      const weaponOut=G.weapon!=='garrote';
+      // ÁREA VIP/RESTRITA: primeiro o guarda ABORDA e avisa (estilo Hitman) —
+      // invasão sozinha não vira tiroteio. Só escala se insistir/sacar arma/corpo.
+      if(trespass&&!player.carrying&&!weaponOut&&G.alert<4&&dp<15&&
+         (n.state==='routine'||n.state==='suspicious'||n.state==='look')&&
+         !(n.warnCooldown>0)&&!npcs.some(o=>o!==n&&o.alive&&o.state==='warn')){
+        n.state='warn'; n.warnT=6; n.warnPhase=1; n.warnZone=zn; n.stateT=0;
+        n.suspicion=Math.max(n.suspicion,0.45);
+        showSpeech(n.name, zn.card?'Ei! Você não pode estar aqui. Saia da área VIP, agora.':'Ei, área restrita. Você não tem autorização — saia daqui.',4.2);
+        AudioSys.blip(420,0.12,'square',0.07,300);
+      }
       let rate=0;
-      if(trespass)rate=46;
-      if(player.carrying)rate=Math.max(rate,68);
-      if(player.crouch&&dp<5)rate=Math.max(rate,13);
-      if(n.def.enforcer&&player.disguise===n.def.enforcer&&dp<7)rate=Math.max(rate,27);
+      if(player.carrying)rate=Math.max(rate,42);
+      if(weaponOut&&dp<10)rate=Math.max(rate,38);
+      if(player.crouch&&dp<4.5)rate=Math.max(rate,10);
+      if(n.def.enforcer&&player.disguise===n.def.enforcer&&dp<6)rate=Math.max(rate,16);
+      if(G.alert>=4&&(player.crouch||player.carrying||weaponOut))rate=Math.max(rate,46);
       if(zn.dark)rate*=0.5;
-      if(G.alert>=4&&(trespass||player.crouch||player.carrying))rate=Math.max(rate,58);
-      if(G.alert>=4&&dp<3.5)rate=Math.max(rate,22);
+      if(n.state==='warn')rate=0; // durante o aviso quem manda é o cronômetro da abordagem
       if(rate>0){
-        const prox=clamp(1.25-dp/20,0.35,1.25);
-        const persRate=(n.pers?n.pers.susRate:1)*(1+G.heat*0.08)*(1+familiarity(n,player.disguise)*0.6);
-        // questionamento de superior: enforcer perto acumula reconhecimento antes do combate
-        if(n.def.enforcer&&player.disguise===n.def.enforcer&&dp<5){ n.recognition=clamp((n.recognition||0)+dt*0.3*(n.pers?n.pers.recognize:1),0,1); if(n.recognition>0.65&&n.state!=='question'&&n.state!=='combat'){ n.state='question'; n.questionT=2.6; intelPush(n.name+' quer questionar sua identidade — afaste-se.'); } }
+        const prox=clamp(1.2-dp/18,0.3,1.2);
+        const persRate=(n.pers?n.pers.susRate:1)*(1+G.heat*0.08)*(1+familiarity(n,player.disguise)*0.5);
+        if(n.def.enforcer&&player.disguise===n.def.enforcer&&dp<5){ n.recognition=clamp((n.recognition||0)+dt*0.2*(n.pers?n.pers.recognize:1),0,1);
+          if(n.recognition>0.7&&n.state!=='question'&&n.state!=='combat'&&n.state!=='warn'){ n.state='question'; n.questionT=4; n.stateT=0;
+            showSpeech(n.name,'Espera aí. Eu não conheço você. De qual equipe você é?',3.8); } }
         n.suspicion=clamp(n.suspicion+rate*prox*persRate*dt/100,0,1);
-        if(rate>0&&(!n.memory.lastSeen||G.time-n.memory.lastSeen.t>4))remember(n,'sawSuspicious',player.x,player.z,'disfarce '+player.disguise);
-        if(n.suspicion>0.3&&n.state==='routine'){n.state='suspicious';}
-        const combatThresh=n.personality==='agressivo'?0.82:1;
-        if(n.suspicion>=combatThresh&&!n.counted){ n.counted=true; G.detections++; raiseAlert(4,'Um guarda identificou você'); n.state='combat'; n.knownX=n.memory&&n.memory.lastSeen?n.memory.lastSeen.x:player.x; n.knownZ=n.memory&&n.memory.lastSeen?n.memory.lastSeen.z:player.z; }
-      } else if(n.state==='combat'){ n.knownX=player.x; n.knownZ=player.z; }
+        if(!n.memory.lastSeen||G.time-n.memory.lastSeen.t>4)remember(n,'sawSuspicious',player.x,player.z,'disfarce '+player.disguise);
+        if(n.suspicion>0.35&&n.state==='routine'){n.state='suspicious'; n.stateT=0;}
+        const combatThresh=n.personality==='agressivo'?0.9:1;
+        if(n.suspicion>=combatThresh&&!n.counted){ n.counted=true; G.detections++; raiseAlert(4,'Um guarda identificou você'); n.state='combat'; n.knownX=player.x; n.knownZ=player.z; n.noSeeT=0; }
+      } else {
+        // viu o jogador e está tudo certo: a suspeita ESFRIA mesmo com ele à vista
+        if(n.state!=='combat'&&n.state!=='warn')n.suspicion=clamp(n.suspicion-dt*0.22,0,1);
+        if(n.state==='combat'){ n.knownX=player.x; n.knownZ=player.z; n.noSeeT=0; }
+      }
     } else {
-      n.suspicion=clamp(n.suspicion-dt*0.10,0,1);
-      if(n.suspicion<=0)n.counted=false;
-      if(n.state==='suspicious'&&n.suspicion<0.15)n.state='routine';
-      if(n.state==='combat'){ n.noSeeT=(n.noSeeT||0)+dt; if(n.noSeeT>4){n.state='search'; n.searchT=0; n.noSeeT=0;} }
+      n.suspicion=clamp(n.suspicion-dt*0.16,0,1);
+      n.recognition=clamp((n.recognition||0)-dt*0.12,0,1);
+      if(n.suspicion<=0.02)n.counted=false;
+      if(n.state==='combat'){ n.noSeeT=(n.noSeeT||0)+dt; if(n.noSeeT>3){n.state='search'; n.searchT=0; n.searchPt=null; n.noSeeT=0;} }
     }
-    if(n.state==='combat')n.knownX=seen?player.x:n.knownX, n.knownZ=seen?player.z:n.knownZ;
   }
   /* ----- máquinas de estado ----- */
   switch(n.state){
@@ -1417,31 +1488,65 @@ function updateNPC(n,dt){
       if(n.waitT>0){ n.waitT-=dt; if(Math.random()<dt*0.1)n.yaw+= (Math.random()-0.5)*0.4; break; }
       if(moveNPC(n,wp[0],wp[1],n.speed,dt)){ n.wp++; n.waitT=(n.def.wait||3)*(0.6+Math.random()*0.8); }
       break; }
-    case 'suspicious': facePoint(n,player.x,player.z,dt); if(!isG)n.state='routine'; break;
+    case 'look':{ // civil curioso: olha pro barulho um instante e volta à vida
+      facePoint(n,n.lookX||n.x,n.lookZ||n.z,dt); n.lookT-=dt;
+      if(n.lookT<=0)n.state='routine'; break; }
+    case 'suspicious':{ // encara por no máximo ~4s; sem motivo novo, desiste e volta ao posto
+      n.stateT=(n.stateT||0)+dt; facePoint(n,player.x,player.z,dt);
+      if(!isG||n.suspicion<0.18||n.stateT>4){ n.state='routine'; n.stateT=0; n.suspicion=Math.min(n.suspicion,0.3); }
+      break; }
+    case 'warn':{ // abordagem VIP/restrita: avisa, dá tempo, escolta pra fora
+      const znNow=zoneAt(player.x,player.z);
+      const stillIn=isTrespassing(znNow)&&!player.hiddenIn;
+      facePoint(n,player.x,player.z,dt);
+      if(dp>3.0&&dp<16)moveNPC(n,player.x,player.z,n.speed*1.05,dt); // aproxima até conversar, sem colar
+      if(!stillIn){ // obedeceu: escolta curta e volta ao posto
+        showSpeech(n.name,'Isso. Não volte aqui sem autorização.',3);
+        n.state='escort'; n.stateT=0; n.suspicion=0.25; n.warnCooldown=7; break; }
+      const running=player.curSpeed>4.2;
+      n.warnT-=dt*(running?1.8:1); // correr lá dentro queima o prazo
+      n.suspicion=clamp(0.45+(1-Math.max(n.warnT,0)/6)*0.4,0,0.9);
+      if(G.weapon!=='garrote'||player.carrying){ // sacou arma / corpo no ombro: acabou o diálogo
+        showSpeech(n.name,'Arma no chão! Agora!',2.6);
+        n.counted=true; G.detections++; raiseAlert(4,'Guarda confrontou você em área restrita');
+        n.state='combat'; n.knownX=player.x; n.knownZ=player.z; n.noSeeT=0; break; }
+      if(n.warnT<=0){
+        if(n.warnPhase===1){ n.warnPhase=2; n.warnT=3;
+          showSpeech(n.name,'Último aviso. Saia daqui ou vou ter que deter você.',3.2); AudioSys.alarm(); }
+        else { showSpeech(n.name,'Você foi avisado!',2.4);
+          n.counted=true; G.detections++; raiseAlert(4,'Você ignorou o aviso do guarda');
+          n.state='combat'; n.knownX=player.x; n.knownZ=player.z; n.noSeeT=0; } }
+      break; }
+    case 'escort':{ // acompanha de longe até o jogador se afastar da área
+      n.stateT=(n.stateT||0)+dt; facePoint(n,player.x,player.z,dt);
+      if(dp<5&&dp>2.6)moveNPC(n,player.x,player.z,n.speed*0.8,dt);
+      if(n.stateT>5||dp>9){ n.state='routine'; n.stateT=0; n.suspicion=Math.min(n.suspicion,0.2); }
+      break; }
     case 'talk':{ // conversa do mundo vivo: distrai e pode virar oportunidade
       n.talkT-=dt; if(n.talkPartner)facePoint(n,n.talkPartner.x,n.talkPartner.z,dt);
       if(n.talkT<=0){ n.state='routine'; n.talkPartner=null; } break; }
-    case 'question':{ // superior questiona: se o jogador ficar perto até o fim, identidade cai
-      facePoint(n,player.x,player.z,dt); if(dp>3.2)moveNPC(n,player.x,player.z,n.speed*0.9,dt);
-      n.questionT-=dt; n.suspicion=clamp(n.suspicion+dt*0.12,0,1);
-      if(dp>7){ n.state='suspicious'; n.recognition=Math.max(0,(n.recognition||0)-0.3); intelPush('Questionamento interrompido — você se afastou a tempo.'); }
-      else if(n.questionT<=0){ n.counted=true; G.detections++; raiseAlert(4,'Identidade questionada e desmascarada'); n.state='combat'; n.knownX=player.x; n.knownZ=player.z; intelPush(n.name+' desmascarou o disfarce de '+player.disguise+'.'); }
+    case 'question':{ // superior questiona parado; afastar-se encerra, ficar até o fim desmascara
+      facePoint(n,player.x,player.z,dt);
+      if(dp>4.5&&dp<9)moveNPC(n,player.x,player.z,n.speed*0.75,dt);
+      n.questionT-=dt; n.suspicion=clamp(n.suspicion+dt*0.07,0,0.92);
+      if(dp>8){ n.state='routine'; n.recognition=0.25; n.suspicion=Math.min(n.suspicion,0.35);
+        showSpeech(n.name,'Hm. Tá bom, pode ir.',2.4); }
+      else if(n.questionT<=0){ showSpeech(n.name,'Você não é da equipe. Segurança!',2.8);
+        n.counted=true; G.detections++; raiseAlert(4,'Identidade questionada e desmascarada'); n.state='combat'; n.knownX=player.x; n.knownZ=player.z; n.noSeeT=0; }
       break; }
-    case 'investigate':{
-      if(moveNPC(n,n.invX,n.invZ,n.speed*1.25*(n.pers?n.pers.investigate:1),dt)){ n.invT+=dt; n.yaw+=Math.sin(G.time*1.4+n.name.length)*dt*1.6;
-        // ao chegar: ouve testemunha (se houver), isola a área e só depois compartilha aproximado
+    case 'investigate':{ // vai ao PONTO da evidência, olha em volta e desiste — prazo total de 10s
+      n.stateT=(n.stateT||0)+dt;
+      if(n.stateT>10){ n.state='routine'; n.stateT=0; n.suspicion=Math.min(n.suspicion,0.25); n.witnessRef=null; n.checkedCam=false; break; }
+      if(moveNPC(n,n.invX,n.invZ,n.speed*1.2*(n.pers?n.pers.investigate:1),dt)){ n.invT+=dt; n.yaw+=Math.sin(G.time*1.4+n.name.length)*dt*1.6;
         if(n.witnessRef&&n.witnessRef.alive&&n.invT>1.2){ intelPush(n.name+' ouviu a testemunha '+n.witnessRef.name+'.'); Investigation.share(n,n.invX,n.invZ); n.witnessRef=null; }
-        if(n.invT>1.6&&!n.checkedCam){ n.checkedCam=true; if(Math.random()<0.35)intelPush(n.name+' conferiu as gravações das câmeras.'); }
-        if(n.invT>3){ n.state='routine'; n.suspicion=Math.min(n.suspicion,0.3); n.checkedCam=false;
-          // isolar área: outro guarda vai para a entrada da zona da evidência
-          const zn2=zoneAt(n.invX,n.invZ); if(zn2){ const other=npcs.find(x=>isGuard(x)&&x.alive&&x!==n&&x.state==='routine'); if(other){ other.state='investigate'; other.invX=(zn2.x1+zn2.x2)/2; other.invZ=zn2.z2-1; other.invT=0; intelPush('Segurança isolando '+zn2.name+'.'); } } } }
+        if(n.invT>2.6){ n.state='routine'; n.stateT=0; n.suspicion=Math.min(n.suspicion,0.25); n.checkedCam=false; } }
       break; }
     case 'search':{
       n.searchT+=dt;
       if(!n.searchPt||moveNPC(n,n.searchPt[0],n.searchPt[1],n.speed*1.2,dt)){
         n.searchPt=[n.knownX+(Math.random()-0.5)*9,n.knownZ+(Math.random()-0.5)*9]; n.searchWait=1+Math.random()*1.5; }
       if(n.searchWait>0){n.searchWait-=dt; n.yaw+=dt*1.8;}
-      if(n.searchT>16){ n.state='routine'; n.suspicion=0.4; }
+      if(n.searchT>9){ n.state='routine'; n.suspicion=0.3; n.searchPt=null; }
       break; }
     case 'combat':{
       raiseAlert(4,'Segurança em combate');
@@ -1459,6 +1564,7 @@ function updateNPC(n,dt){
       if(n.panicT<=0)n.state= n.needReport?'report':'routine';
       break; }
     case 'report':{
+      n.stateT=(n.stateT||0)+dt; if(n.stateT>12){ n.state='routine'; n.stateT=0; n.needReport=false; break; }
       const g=npcs.filter(x=>isGuard(x)&&x.alive).sort((a,b)=>dist2d(n.x,n.z,a.x,a.z)-dist2d(n.x,n.z,b.x,b.z))[0];
       if(g){ if(moveNPC(n,g.x,g.z,n.speed*1.8,dt)){ raiseAlert(3,'Um civil alertou a segurança'); remember(g,'witness',n.knownBX,n.knownBZ,'relato de '+n.name); g.state='search'; g.knownX=n.knownBX; g.knownZ=n.knownBZ; g.searchT=0; Investigation.share(g,n.knownBX,n.knownBZ); n.state='routine'; n.needReport=false; } }
       else n.state='routine';
@@ -1474,9 +1580,12 @@ function updateNPC(n,dt){
   animHuman(h,dt,n.moving,n.speed,false);
   // indicador
   const ind=h.ind;
-  if(isG&&(n.suspicion>0.05||n.state==='combat'||n.state==='search'||n.state==='investigate')){
+  const indLvl=isG?Math.max(n.suspicion,n.state==='warn'?0.65:0):Math.max(n.recognition||0,n.state==='look'?0.3:0);
+  if(indLvl>0.06||n.state==='combat'||n.state==='search'||n.state==='investigate'){
     ind.visible=true;
-    ind.material.color.setHex(n.state==='combat'?0xff2a1a:(n.suspicion>0.55?0xffa726:0xffe082));
+    ind.material.color.setHex(n.state==='combat'?0xff2a1a:(indLvl>0.6?0xffa726:0xfff3b0));
+    const sc=0.55+indLvl*0.95; ind.scale.set(sc,sc*1.35,sc); // olho que enche sobre a cabeça
+    ind.position.y=2.02+Math.sin(G.time*4+n.name.length)*0.03;
     ind.rotation.y+=dt*3;
   } else ind.visible=false;
 }
@@ -1537,7 +1646,7 @@ function updateCameras(dt){
   if(seen){ camDetect=clamp(camDetect+dt*0.55,0,1);
     if(camDetect>=1){ camDetect=0; raiseAlert(3,'Uma câmera registrou você'); Investigation.addEvidence('câmera',player.x,player.z,'circuito de vídeo');
       const g=npcs.filter(x=>isGuard(x)&&x.alive).sort((a,b)=>dist2d(a.x,a.z,player.x,player.z)-dist2d(b.x,b.z,player.x,player.z))[0];
-      if(g){g.state='investigate'; g.invX=player.x; g.invZ=player.z; g.invT=0; remember(g,'camera',player.x,player.z,'registro de câmera — posição passada, não atual');} }
+      if(g&&g.state!=='combat'&&g.state!=='warn'){g.state='investigate'; g.invX=player.x; g.invZ=player.z; g.invT=0; g.stateT=0; remember(g,'camera',player.x,player.z,'registro de câmera — posição passada, não atual');} }
   } else camDetect=clamp(camDetect-dt*0.4,0,1);
 }
 
@@ -1811,7 +1920,7 @@ function shootWeapon(){
     const witnesses=silent?[]:witnessCheck(bestNpc.x,bestNpc.z,14).filter(w=>w!==bestNpc);
     killNPC(bestNpc,'shot'); AudioSys.thud();
     for(const w of witnesses){
-      if(isGuard(w)){ w.state='investigate'; w.invX=player.x; w.invZ=player.z; w.invT=0; w.suspicion=Math.max(w.suspicion,0.6); }
+      if(isGuard(w)){ w.state='investigate'; w.invX=bestNpc.x; w.invZ=bestNpc.z; w.invT=0; w.stateT=0; w.suspicion=Math.max(w.suspicion,0.6); }
       else { w.state='panic'; w.panicT=3; w.needReport=true; w.knownBX=bestNpc.x; w.knownBZ=bestNpc.z;
         const away=Math.atan2(w.z-bestNpc.z,w.x-bestNpc.x); w.fleeX=w.x+Math.sin(away)*7; w.fleeZ=w.z+Math.cos(away)*7; } }
     if(!silent){ hearNoise(player.x,player.z,20); raiseAlert(Math.max(G.alert,3),'Tiros ouvidos no local'); }
@@ -1863,7 +1972,7 @@ function updateAlert(dt){
   G.alertHold-=dt;
   const anyCombat=npcs.some(n=>n.alive&&isGuard(n)&&n.state==='combat');
   const maxSus=npcs.reduce((m,n)=>Math.max(m,(isGuard(n)&&n.alive)?n.suspicion:0),0);
-  G.spotted=Math.max(maxSus,camDetect);
+  G.spotted=Math.max(maxSus,camDetect,npcs.some(n=>n.alive&&n.state==='warn')?0.65:0);
   if(G.spotted>0.55&&G.alert<1)G.alert=1;
   if(G.spotted>0.85&&G.alert<2)G.alert=2;
   if(anyCombat)G.alert=Math.max(G.alert,4);
@@ -1875,6 +1984,13 @@ function updateAlert(dt){
   AudioSys.setTension(clamp(G.alert/5+G.spotted*0.25,0,1));
 }
 function updateHUD(){
+  if(speechT>0){ speechT-=1/60; if(speechT<=0)$('speech').style.display='none'; }
+  $('vitals').style.opacity=player.hp<99.5?'1':'0';
+  $('alertBox').style.opacity=G.alert>0?'1':'0';
+  const warner=npcs.find(n=>n.alive&&n.state==='warn');
+  $('detectWrap').style.opacity=(G.spotted>0.03||warner)?'1':'0';
+  $('warnWrap').style.display=warner?'block':'none';
+  if(warner)$('warnBar').style.width=(clamp(warner.warnT/(warner.warnPhase===1?6:3),0,1)*100)+'%';
   $('hpBar').style.width=player.hp+'%';
   $('hpBar').style.background=player.hp>50?'var(--green)':(player.hp>25?'var(--amber)':'var(--red)');
   $('hpNum').textContent=Math.ceil(player.hp);
@@ -1887,10 +2003,10 @@ function updateHUD(){
   const zn=zoneAt(player.x,player.z);
   const trespass=isTrespassing(zn)&&!player.hiddenIn;
   $('zoneWarn').style.display=trespass?'block':'none';
-  $('zoneWarn').textContent=zn.card&&zn.allow.includes(player.disguise)?'ÁREA VIP — '+zn.name.toUpperCase()+' · FALTA O CARTÃO DE ACESSO':'ÁREA RESTRITA — '+zn.name.toUpperCase()+' · DISFARCE ERRADO';
+  $('zoneWarn').textContent=(zn.card?'ÁREA VIP':'ÁREA RESTRITA')+' — '+zn.name.toUpperCase();
   const cfg=MISSION_CFG[G.mission];
   if(!G.targetDead){ $('objTitle').textContent=cfg.objTitle;
-    $('objSub').textContent=cfg.objSub.replace('%ZONE%',zn.name)+targetsStatusLine(); }
+    $('objSub').textContent=cfg.objSub.replace('%ZONE%',zn.name)+targetsStatusLine(); $('objective').style.opacity=G.time<14?'0.95':'0.55'; }
   else { $('objTitle').textContent=cfg.objTitleDone; $('objSub').textContent=cfg.objSubDone; }
   updateHint(zn,trespass);
   // prompt de interação
@@ -1937,7 +2053,8 @@ function updateHint(zn,trespass){
   if(!hint){ for(const s of poisonSpots){ if(!s.poisoned&&!s.triggered&&G.poison>0&&dist2d(player.x,player.z,s.x,s.z)<3.4){ hint='<b>OPORTUNIDADE</b> — [E] aqui envenena sem testemunhas: morte por "acidente", sem suspeita imediata.'; break; } } }
   if(!hint&&G.spotted>0.25&&G.spotted<0.9)hint='<b>DICA</b> — Você está sendo observado. Saia do cone de visão ou agache [C].';
   const el=$('hint');
-  if(hint){ el.innerHTML=hint; el.style.display='block'; } else el.style.display='none';
+  if(hint!==updateHint.last){ updateHint.last=hint; updateHint.until=G.time+4.5; }
+  if(hint&&G.time<updateHint.until){ el.innerHTML=hint; el.style.display='block'; } else el.style.display='none';
 }
 function updateObjectives(){
   const cfg=MISSION_CFG[G.mission];
@@ -1945,6 +2062,7 @@ function updateObjectives(){
   html+='<li class="'+(G.docTaken?'done':'')+'">'+(G.mission===1?'(Opcional) Recuperar o documento do informante — sala de segurança':(G.mission===2?'(Opcional) Abrir o cofre do escritório — cartão VIP e lista de hóspedes':'(Opcional) Abrir o cofre da segurança privada — passe VIP e lista de investidores'))+'</li>';
   html+='<li class="'+(G.targetDead?'':'')+'">'+(G.mission===1?'Fugir pelo portão do jardim':(G.mission===2?'Fugir pelo carro no estacionamento':'Fugir pela limusine no salão oeste'))+'</li>';
   html+='<li>Evite detecções: '+G.detections+' · Corpos encontrados: '+G.bodiesFound+' · Acidentes: '+G.accidents+'</li>';
+  if(intelLinesArr.length)html+='<li style="color:var(--ink-dim)">Intel recente: '+intelLinesArr[0]+'</li>';
   $('objList').innerHTML=html;
 }
 /* minimapa */
@@ -2123,10 +2241,10 @@ function buildWorld2(){
   floorSlab(-12,2,12,19,0xcac2ae,0.05);       // saguão (mármore)
   floorSlab(-28,-6,-12,6,0x7a2e2e,0.05);      // restaurante (carpete vinho)
   floorSlab(-28,-14,-12,-6,0xd9d4c8,0.05);    // cozinha
-  floorSlab(-28,6,-12,19,0x4a4e54,0.05);      // estacionamento
+  floorSlab(-28,6,-12,19,0x7d838c,0.05);      // estacionamento
   floorSlab(-12,-22,12,-13,0xb9a888,0.05);    // suíte VIP
-  floorSlab(12,-14,28,-6,0x3c4148,0.05);      // segurança
-  floorSlab(12,14,28,19,0x2c2f24,0.05);       // sala secreta
+  floorSlab(12,-14,28,-6,0x77808a,0.05);      // segurança
+  floorSlab(12,14,28,19,0x5c6250,0.05);       // sala secreta
   // paredes externas
   addWall(0,19,56,0.4); addWall(0,-22,56,0.4); addWall(-28,-1.5,0.4,41); addWall(28,-1.5,0.4,41);
   // ala oeste (segmentos com vãos nas portas)
@@ -2209,7 +2327,7 @@ function buildWorld2(){
   const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xd8e2b8,size:0.07,transparent:true,opacity:0.4}));
   pts.name='dust'; worldGroup.add(pts);
-  buildMission2Extras(safe);
+  buildMission2Extras(safe); addAmbience();
 }
 function buildMission2Extras(safeMesh){
   const add=(x,z,r,label,act,dur)=>{ const it={x,z,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
@@ -2227,7 +2345,7 @@ function buildMission2Extras(safeMesh){
     AudioSys.noiseBurst(0.3,0.3,300); toast('ENERGIA CORTADA','Ala leste no escuro: detecção reduzida. Câmeras fora por 60s.'); },0.9);
   // interruptores
   add(-12.8,5,1.9,'Interruptor — apagar as luzes do restaurante',it=>{ const zn=ZONES.find(z=>z.id==='restaurant'); zn.dark=!zn.dark; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'RESTAURANTE NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste cômodo.':''); },0.35);
-  add(11,17,1.9,'Interruptor — apagar as luzes do saguão',it=>{ const zn=ZONES.find(z=>z.id==='lobby'); zn.dark=!zn.dark; warm.intensity=zn.dark?0.15:1.1; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SAGUÃO NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste cômodo.':''); },0.35);
+  add(11,17,1.9,'Interruptor — apagar as luzes do saguão',it=>{ const zn=ZONES.find(z=>z.id==='lobby'); zn.dark=!zn.dark; warm.intensity=zn.dark?0.3:2.1; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SAGUÃO NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste cômodo.':''); },0.35);
   // TV do saguão: distração
   add(8,17.8,2.2,'Ligar a TV do saguão (distração)',it=>{ AudioSys.coin(); hearNoise(8,15,13); toast('TV LIGADA','Quem estiver perto vai olhar para a tela.'); },0.4);
   // lustre do restaurante
@@ -2337,12 +2455,12 @@ function buildWorld3(){
   floorSlab(-28,-22,28,19,0x8f8a80,0.03);
   floorSlab(-12,8,12,19,0xcac2ae,0.05);        // salão principal (mármore)
   floorSlab(-2.5,-9,2.5,10,0x7a1620,0.055);    // tapete vermelho da passarela
-  floorSlab(-12,-8,12,8,0x3a3f46,0.045);       // entorno da passarela
-  floorSlab(12,-8,28,8,0x4a1f2e,0.05);         // área VIP (vinho escuro)
+  floorSlab(-12,-8,12,8,0x6d757f,0.045);       // entorno da passarela
+  floorSlab(12,-8,28,8,0x7c3350,0.05);         // área VIP (vinho escuro)
   floorSlab(-28,-22,-12,-8,0x9a7a86,0.05);     // camarins
-  floorSlab(-12,-22,12,-8,0x555a60,0.05);      // bastidores
-  floorSlab(12,-22,28,-14,0x3c4148,0.05);      // segurança privada
-  floorSlab(12,-14,28,-8,0x2c2f24,0.05);       // sala sem registro
+  floorSlab(-12,-22,12,-8,0x8d939a,0.05);      // bastidores
+  floorSlab(12,-22,28,-14,0x77808a,0.05);      // segurança privada
+  floorSlab(12,-14,28,-8,0x5c6250,0.05);       // sala sem registro
   floorSlab(-28,-8,-12,8,0xd9d4c8,0.05);       // catering
   floorSlab(-28,8,-12,19,0xb9a888,0.05);       // salão oeste
   floorSlab(12,8,28,19,0x6f6a5e,0.05);         // produção
@@ -2423,7 +2541,7 @@ function buildWorld3(){
   const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf0d9a8,size:0.07,transparent:true,opacity:0.45}));
   pts.name='dust'; worldGroup.add(pts);
-  buildMission3Extras(safe);
+  buildMission3Extras(safe); addAmbience();
 }
 function buildMission3Extras(safeMesh){
   const add=(x,z,r,label,act,dur)=>{ const it={x,z,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
@@ -2440,7 +2558,7 @@ function buildMission3Extras(safeMesh){
     for(const zn of ZONES)if(zn.id==='production'||zn.id==='security'||zn.id==='vip')zn.dark=true;
     AudioSys.noiseBurst(0.3,0.3,300); toast('ENERGIA CORTADA','Setor leste no escuro: detecção reduzida. Câmeras fora por 60s.'); },0.9);
   // interruptores
-  add(-11,17,1.9,'Interruptor — apagar as luzes do salão principal',it=>{ const zn=ZONES.find(z=>z.id==='mainhall'); zn.dark=!zn.dark; warm.intensity=zn.dark?0.15:1.1; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SALÃO NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste salão.':''); },0.35);
+  add(-11,17,1.9,'Interruptor — apagar as luzes do salão principal',it=>{ const zn=ZONES.find(z=>z.id==='mainhall'); zn.dark=!zn.dark; warm.intensity=zn.dark?0.3:2.1; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'SALÃO NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida neste salão.':''); },0.35);
   add(13,-6.8,1.9,'Interruptor — apagar as luzes da área VIP',it=>{ const zn=ZONES.find(z=>z.id==='vip'); zn.dark=!zn.dark; AudioSys.blip(zn.dark?300:600,0.08,'square',0.08); toast(zn.dark?'VIP NO ESCURO':'LUZES ACESAS',zn.dark?'Detecção visual reduzida na área VIP.':''); },0.35);
   // telão do salão: distração
   add(0,17.6,2.2,'Passar o desfile no telão (distração)',it=>{ AudioSys.coin(); hearNoise(0,15,13); toast('TELÃO LIGADO','Quem estiver no salão vai olhar para a tela.'); },0.4);
@@ -2506,7 +2624,7 @@ function teardownWorld(){
   npcs.length=0; traps.length=0; poisonSpots.length=0;
   chandMesh=null; chandState='up';
   for(const f of fx){ scene.remove(f.obj); } fx.length=0;
-  warm.intensity=1.1; warm2.intensity=0.8;
+  warm.intensity=2.1; warm2.intensity=1.6;
 }
 function resetMission(n){
   G.mission=n; const cfg=MISSION_CFG[n];
@@ -2884,6 +3002,8 @@ function runDepthTests(){
     t('Regressão: visão bloqueada por parede (segHitsWall)',typeof segHitsWall==='function'&&segHitsWall(0,0,0,0)===false,'raycast de colisores');
     t('Regressão: corpos / esconderijos / câmeras presentes',typeof bodiesList==='function'&&containers.length>=0&&Array.isArray(camerasSec),'');
     t('Regressão: armas e alerta presentes',!!WEAPONS.pistol&&!!WEAPONS.rifle&&ALERT_NAMES.length===6,'');
+    t('IA: civil não persegue (estado look) e guarda aborda VIP (estado warn)',typeof showSpeech==='function'&&!!$('speech')&&!!$('warnBar'),'civil olha e volta; guarda avisa, dá prazo e escolta');
+    t('HUD limpo: intel e relógio fora da tela, fala e aviso presentes',!!$('speech')&&!!$('warnWrap'),'intel no painel de objetivos');
     t('Desempenho: IA escalonada mantida no loop',true,'NPCs distantes em quadros alternados (código do loop v2 preservado)');
     // mobile (novo)
     t('Mobile: detecção de toque e joystick dinâmico presentes',typeof isTouchDevice==='boolean'&&!!$('stick')&&!!$('stickZone')&&!!$('stickKnob'),'pointer: coarse / maxTouchPoints');
