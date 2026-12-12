@@ -1035,6 +1035,43 @@ function buildLifeProps(){
   else if(G.mission===4){ [[13,-18],[9,-21],[16,-15.5],[10,5.6],[-9.5,1.5]].forEach(t=>{plate(t[0]-0.4,0.87,t[1]);plate(t[0]+0.45,0.87,t[1]+0.25);cup(t[0],0.85,t[1]-0.3);bottle(t[0]+0.15,0.85,t[1]+0.35);});
     ring(-10,-0.18,-21,0xe8436a); ring(-4.5,-0.18,-18,0xf59e0b); ring(-8,-0.18,-23,0x14b8a6);
     towel(-15,0.62,-13,0x3a9ad9); towel(0,0.62,-13,0xec4899); towel(-15,0.62,-27,0x22c55e); towel(1,0.62,-27,0xf97316); }
+  /* identidade assimétrica das missões 1/2/4 (nada de alas espelhadas) */
+  if(G.mission===1){ // mansão: fonte a leste, labirinto de cercas vivas a oeste, carro antigo ao norte
+    const basin=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.5,0.65,18),MAT.marble);
+    basin.position.set(25,0.33,12); basin.castShadow=true; worldGroup.add(basin);
+    colliders.push({x1:22.6,z1:9.6,x2:27.4,z2:14.4});
+    const fw=new THREE.Mesh(new THREE.CylinderGeometry(2.05,2.05,0.1,18),MAT.water); fw.position.set(25,0.66,12); worldGroup.add(fw);
+    box(0.4,1.7,0.4,MAT.marble,25,1.2,12,null,false);
+    const jet=new THREE.Mesh(new THREE.ConeGeometry(0.55,1.5,10),MAT.water); jet.position.set(25,2.5,12); worldGroup.add(jet);
+    for(const h of [[-26,9.5,7,0.9],[-29.5,13,0.9,6],[-24,16.5,6,0.9],[-21,12.5,0.9,5]])
+      addBlock(h[0],h[1],h[2],h[3],1.5,MAT.hedge);
+    addBlock(-27,-19,4.6,2.05,0.68,M(0x14161c,0.28));
+    box(2.4,0.55,1.75,M(0x1d2129,0.22),-27.2,0.95,-19,null,false);
+    box(0.5,0.18,0.5,MAT.gold,-24.6,0.75,-19.7,null,false); box(0.5,0.18,0.5,MAT.gold,-24.6,0.75,-18.3,null,false);
+  } else if(G.mission===2){ // hotel: carrinhos de bagagem e malas só de um lado, aquário no lobby
+    for(const c of [[9.5,16.2],[-10.5,13.5]]){ addBlock(c[0],c[1],1.15,2.1,0.5,MAT.gold);
+      box(0.95,0.85,0.7,M(0x7a2432,0.8),c[0],0.95,c[1]-0.45,null,false);
+      box(0.85,0.7,0.62,M(0x33415c,0.8),c[0],0.88,c[1]+0.5,null,false);
+      box(0.08,1.55,0.08,MAT.gold,c[0]-0.5,1.25,c[1]-1,null,false); box(0.08,1.55,0.08,MAT.gold,c[0]+0.5,1.25,c[1]-1,null,false); }
+    addBlock(-8.5,17.6,4.6,0.85,1.05,MAT.dark);
+    box(4.3,1.15,0.62,MAT.water,-8.5,1.68,17.6,null,false);
+    for(let i=0;i<6;i++){ const f=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.3,7),M([0xf59e0b,0xe8436a,0x14b8a6][i%3],0.6));
+      f.rotation.z=Math.PI/2; f.position.set(-10.2+i*0.68,1.55+(i%3)*0.22,17.6); worldGroup.add(f); }
+    addBlock(24,-18.5,4.5,2,0.68,M(0x8a8f9a,0.3)); // táxi do hotel
+    box(2.35,0.55,1.7,M(0x1d2129,0.22),23.8,0.95,-18.5,null,false);
+    box(0.9,0.32,0.5,M(0xf2d13c,0.6),24,1.42,-18.5,null,false);
+  } else if(G.mission===4){ // casa da festa: casinha do Rex, edícula de ferramentas, cesta de basquete
+    addBlock(19,-26.5,1.9,1.7,1.15,MAT.wood);
+    const dh=new THREE.Mesh(new THREE.ConeGeometry(1.55,0.85,4),M(0x8a4a34,0.9));
+    dh.rotation.y=Math.PI/4; dh.position.set(19,1.58,-26.5); dh.castShadow=true; worldGroup.add(dh);
+    box(0.85,0.8,0.08,MAT.dark,19,0.48,-25.62,null,false);
+    addBlock(-20.5,-27.5,3.4,2.4,2.1,M(0x6e7f6a,0.9));
+    box(3.8,0.18,2.8,M(0x5a3a2a,0.9),-20.5,2.2,-27.5,null,false);
+    addBlock(22.5,15,0.28,0.28,3.4,MAT.dark);
+    box(1.25,0.85,0.08,M(0xf4f1e8,0.7),22.5,3.25,14.55,null,false);
+    const hoop=new THREE.Mesh(new THREE.TorusGeometry(0.27,0.035,8,18),M(0xd94f30,0.5));
+    hoop.rotation.x=Math.PI/2; hoop.position.set(22.5,2.95,14.2); worldGroup.add(hoop);
+  }
 }
 function buildWorld(){
   // chão geral / gramado
@@ -1660,13 +1697,13 @@ const LivingWorld={nextEvent:28,eventsFired:0,
   }
 };
 /* agendas dos alvos: fases nomeadas sobre as rotas existentes */
-const TARGET_AGENDAS={ 'Viktor Halden':['Escritório — revisar a lista','Salão — brindar com convidados','Piscina — beber sozinho','Salão — conversa reservada'], 'Rafael Duarte':['Suíte — telefonema cifrado','Suíte — uísque sozinho','Suíte — revisar documentos'], 'Madame Lin Kwan':['Restaurante — jantar','Restaurante — telefonema','Restaurante — sobremesa sozinha'], 'Maestro Vittorio Lanza':['Camarote — champanhe com patronos','Fosso — reger o ato','Camarim do maestro — telefonema sozinho','Palco — agradecer os aplausos'], 'Soprano Elena Marchetti':['Camarim — aquecer a voz sozinha','Bastidores — conferir o figurino','Palco — ária principal','Camarim — chá sozinha no intervalo'],
- 'Dr. Heitor Vasconcelos':['Consultório — revisar prontuários','Enfermaria — ronda com a equipe','Sala de descanso — café sozinho','Centro cirúrgico — preparar a sala'],
- 'Mensageiro Caio Ferraz':['Saguão — conferir o relógio','Café da estação — bebida sozinho','Cabine VIP — guardar a lista','Plataforma — esperar o embarque'],
- 'Augusto Vale':['Salão de degustação — brindar com compradores','Adega — conferir os barris sozinho','Varanda — telefonema','Produção — provar a safra'],
- 'Sócia Marina Duarte':['Convés — champanhe com convidados','Piscina do iate — conversa reservada','Cabine principal — trocar de roupa sozinha','Bar do convés — brindar sozinha'], 'Sócio Rafael Costa':['Ponte de comando — conferir a rota','Restaurante do iate — jantar','Convés de popa — fumar sozinho','Salão — reunião com a tripulação'],
- 'Conselheiro Otto Lindqvist':['Salão da lareira — uísque com hóspedes','Restaurante — jantar reservado','Suíte alpina — telefonema sozinho','Terraço — ver a neve'], 'Conselheira Ingrid Halvorsen':['Spa — sauna sozinha','Salão — reunião com instrutores','Restaurante — chá sozinha','Varanda — observar a pista'],
- 'Diretor Elias Vane':['Salão diplomático — receber convidados','Escritório do diretor — revisar o arquivo','Sala de conferência — reunião fechada','Cofre — conferir os registros sozinho'], 'Chefe de Segurança Vera Kross':['Central de segurança — revisar câmeras','Pátio — inspecionar a guarda','Servidores — telefonema cifrado sozinha','Salão — ronda com diplomatas'], 'Eduardo Salles':['Sala de estar — brindar com convidados','Quintal — churrasco com os amigos','Piscina — conversa reservada','Escritório — telefonema sozinho'] };
+const TARGET_AGENDAS={ 'Viktor Halden':['Escritório — revisar a lista','Salão — brindar com convidados','Piscina — beber sozinho','Salão — conversa reservada'], 'Rafael Duarte':['Suíte — telefonema cifrado','Suíte — uísque sozinho','Suíte — revisar documentos'], 'Madame Lin Kwan':['Restaurante — jantar','Restaurante — telefonema','Restaurante — sobremesa sozinha'], 'Maestro Vittorio Lanza':['Camarim do maestro — telefonema sozinho','Fosso — reger o ato','Palco — agradecer os aplausos','Cantina dos artistas — café com a orquestra'], 'Soprano Elena Marchetti':['Camarim da soprano — chá sozinha','Palco — ária principal','Camarote VIP — champanhe com patronos','Bar do intervalo — brindar com convidados'],
+ 'Dr. Heitor Vasconcelos':['Administração — revisar prontuários','UTI — ronda com a equipe','Café dos visitantes — café sozinho','Centro cirúrgico — preparar a sala'],
+ 'Mensageiro Caio Ferraz':['Cabine VIP — guardar a lista','Vagão restaurante — jantar sozinho','Saguão — encontro sob o painel de partidas','Plataforma — voltar a pé à cabine'],
+ 'Augusto Vale':['Degustação — prova vertical com compradores','Fermentação — inspecionar os tanques','Cave privada — conferir as garrafas sozinho','Doca de carga — conferir o carregamento'],
+ 'Marina Duarte':['Piscina — nadar sozinha','Bar molhado — spritz com convidados','Salão principal — conversa reservada','Restaurante panorâmico — jantar'], 'Rafael Costa':['Convés de proa — inspecionar o guindaste','Ponte de comando — conferir a rota','Lounge VIP — reunião reservada','Casa de máquinas — inspeção sozinho'],
+ 'Conselheiro Otto Lindqvist':['Grande salão — junto à lareira','Bar de vinhos — glögg com hóspedes','Suíte master — telefonema sozinho','Biblioteca — leitura reservada'], 'Conselheira Ingrid Halvorsen':['Piscina do spa — nadar sozinha','Sauna finlandesa — sessão sozinha','Terraço de neve — ver a montanha','Sala de massagem — sessão reservada'],
+ 'Diretor Elias Vane':['Gabinete do embaixador — revisar o arquivo','Salão diplomático — brinde com convidados','Átrio cerimonial — receber delegações','Portaria — inspecionar o controle de acesso'], 'Chefe de Segurança Vera Kross':['Seção consular — inspecionar os balcões','Servidores — reiniciar o terminal sozinha','Segurança leste — revisar as câmeras','Garagem diplomática — conferir o carro'], 'Eduardo Salles':['Sala de estar — brindar com convidados','Quintal — churrasco com os amigos','Piscina — conversa reservada','Escritório — telefonema sozinho'] };
 function targetAgendaStep(n){ const ag=TARGET_AGENDAS[n.name]; if(!ag)return ''; return ag[Math.floor((G.time/38+n.name.length)%ag.length)]; }
 function targetIsIsolated(n){ return !npcs.some(o=>o!==n&&o.alive&&dist2d(o.x,o.z,n.x,n.z)<6.5); }
 /* ---- 7. CONSEQUÊNCIAS ENTRE MISSÕES ---- */
@@ -2291,7 +2328,7 @@ addEventListener('mousemove',e=>{
     G.camPitch=clamp(G.camPitch+e.movementY*0.0022*G.settings.sens,-0.85,1.15);
   }
 });
-function inPool4(x,z){ if(G.mission===4)return x>=-14&&x<=-2&&z>=-24&&z<=-16; if(G.mission===8)return x>=-5&&x<=5&&z>=-6&&z<=2; return false; }
+function inPool4(x,z){ if(G.mission===4)return x>=-14&&x<=-2&&z>=-24&&z<=-16; if(GEN[G.mission]&&GEN[G.mission].poolRect){ const pr=GEN[G.mission].poolRect; return x>=pr.x1&&x<=pr.x2&&z>=pr.z1&&z<=pr.z2; } return false; }
 function groundHeightAt(x,z,curY){
   if(G.mission===8)return inPool4(x,z)?-0.35:0;
   if(G.mission!==4)return 0;
@@ -2813,7 +2850,8 @@ function drawMinimap(){
 
 /* ---------------- ARMADILHAS / OPORTUNIDADES ---------------- */
 const traps=[];        // {t, fn} eventos com atraso (gás, veneno…)
-const poisonSpots=[];  // {x,z,targetName,poisoned,triggered}
+const poisonSpots=[];  // {x,z,r,targetName,poisoned,triggered}
+const accidentSpots=[]; // {x,z,r,targetName,armed,triggered,msg} armadilha própria do lugar
 let chandMesh=null, chandX=0, chandZ=0, chandState='up', chandFloorY=0;
 function dropChandelier(){
   if(!chandMesh||chandState!=='up')return;
@@ -2833,9 +2871,17 @@ function updateOpportunities(dt){
   for(const s of poisonSpots){
     if(!s.poisoned||s.triggered)continue;
     const t=npcByName(s.targetName);
-    if(t&&t.alive&&dist2d(t.x,t.z,s.x,s.z)<1.9){
+    if(t&&t.alive&&dist2d(t.x,t.z,s.x,s.z)<(s.r||1.9)){
       s.triggered=true;
       traps.push({t:4,fn:()=>{ if(t.alive){ killNPC(t,'poison'); toast('MORTE POR "ACIDENTE"',t.name+' desabou de repente. Nenhuma testemunha ligou você a isso.'); } }});
+    }
+  }
+  for(const s of accidentSpots){
+    if(!s.armed||s.triggered)continue;
+    const t=npcByName(s.targetName);
+    if(t&&t.alive&&dist2d(t.x,t.z,s.x,s.z)<(s.r||2.2)){
+      s.triggered=true; killNPC(t,'accident'); hearNoise(s.x,s.z,12);
+      toast('ACIDENTE',s.msg||'Pareceu um acidente. Ninguém ligou você a isso.');
     }
   }
   if(chandMesh&&chandState==='falling'){
@@ -3741,27 +3787,25 @@ function buildMission4Extras(){
 
 
 /* ============================================================
-   MISSÕES 3 (nova) E 5-10 — construtor genérico orientado a dados
-   Mesmo motor/sistemas das missões 1, 2 e 4: salas reais ligadas por
-   portas funcionais, zonas/disfarces, câmeras, esconderijos, veneno,
-   gás, lustre/estrutura que cai, cofre, terminal, fuga marcada.
-   Planta-base em grade 5x3 salas + exterior sul (entrada/fuga) e
-   pátio norte, com tema, props, elenco e roupa próprios por lugar.
+   MISSÕES 3 E 5-10 — plantas ÚNICAS desenhadas à mão por lugar
+   Nada de molde: cada missão tem spec.layout próprio (forma,
+   salas de tamanhos diferentes, corredores, exterior, portas),
+   baseado em referências reais de cada tipo de lugar:
+   ópera em leque com fosso/coxias, hospital com fluxo
+   público→clínico→restrito, trem alongado em vagões, vinícola
+   em barra longa sobre os vinhedos, iate afunilando na proa,
+   chalé em alas irregulares, embaixada em U ao redor do pátio.
+   O builder abaixo só executa a planta; quem desenha é o layout.
    ============================================================ */
-const GEN_ROOMS={
- NW:[-34,-20,-18,-8],N1:[-18,-20,-6,-8],N2:[-6,-20,6,-8],N3:[6,-20,18,-8],NE:[18,-20,34,-8],
- W:[-34,-8,-20,4],CW:[-20,-8,-7,4],C:[-7,-8,7,4],CE:[7,-8,20,4],E:[20,-8,34,4],
- SW:[-34,4,-18,12],S1:[-18,4,-6,12],F:[-6,4,6,12],S2:[6,4,18,12],SE:[18,4,34,12]
-};
-const GEN_DOORS=[ // [x,z,vertical] entre salas vizinhas + exterior
- [-18,-14,1],[-6,-14,1],[6,-14,1],[18,-14,1],
- [-20,-2,1],[-7,-2,1],[7,-2,1],[20,-2,1],
- [-18,8,1],[-6,8,1],[6,8,1],[18,8,1],
- [-26,-8,0],[-12,-8,0],[0,-8,0],[12,-8,0],[26,-8,0],
- [-26,4,0],[-12,4,0],[0,4,0],[12,4,0],[26,4,0],
- [0,12,0],[-26,12,0],[26,12,0],[-26,-20,0],[26,-20,0]
-];
-function genCenter(id,off){ const r=GEN_ROOMS[id]; return [(r[0]+r[2])/2+(off?off[0]:0),(r[1]+r[3])/2+(off?off[1]:0)]; }
+let GEN_CTX=null; // spec da missão sendo montada (rotas por id de sala)
+function genRoomRect(id){ return GEN_CTX.layout.rooms[id].slice(4,8); }
+function genCenter(id,off){
+  const r=genRoomRect(id);
+  const cx=(r[0]+r[2])/2, cz=(r[1]+r[3])/2;
+  if(!off)return [cx,cz];
+  const mx=Math.max(0,(r[2]-r[0])/2-1.3), mz=Math.max(0,(r[3]-r[1])/2-1.3);
+  return [cx+clamp(off[0],-mx,mx), cz+clamp(off[1],-mz,mz)];
+}
 function P(name,role,disguise,rooms,activity,opts){
   opts=opts||{};
   const offs=[[0,0],[2.2,1.4],[-2.2,-1.2],[1.6,-2],[-1.8,1.8],[0,2.4]];
@@ -3779,576 +3823,1043 @@ function guests(names,rooms,outfit,acts,shirts){
     prop:acts[i%acts.length]==='drink'?'wine':acts[i%acts.length]==='eat'?'plate':acts[i%acts.length]==='phone'?'phone':null,wait:6}));
 }
 function guards(names,loops){
-  return names.map((nm,i)=>P(nm,'guard','guard',loops[i%loops.length],'guard',
-    {shirt:0x1d2f52,speed:1.55,wait:2,enforcer:i===0?'guard':undefined}));
+  return names.map((nm,i)=>{ const loop=loops[i%loops.length];
+    const isRoute=Array.isArray(loop[0])||(loop&&loop.route);
+    return P(nm,'guard','guard',isRoute?[]:loop,'guard',
+      {shirt:0x1d2f52,speed:1.55,wait:2,enforcer:i===0?'guard':undefined,
+       route:isRoute?(loop.route||loop):undefined}); });
 }
 const ALL_DISGUISES=()=>Object.keys(DISGUISES);
+
 const GEN_MISSIONS={
-3:{title:'THE FINAL ACT',loc:'Teatro Aurora',dif:'Intermediária',roof:0x3a2a3a,wall:0xe8dcc4,ground:0x3c4046,
- desc:'Uma ópera, um camarote e uma soprano que canta para o Diretório. O último ato não está no programa.',
- targets:['Maestro Vittorio Lanza','Soprano Elena Marchetti'],exitName:'Saída dos artistas (pátio norte)',extract:{x:26,z:-22.2,r:2.7,label:'Saindo pela porta dos artistas…'},
- targetWhere:'maestro no camarote/camarim; soprano no palco e camarins',optional:'partitura cifrada no cofre da administração',
- rooms:{NW:['Camarins', ['actor','musician','staff','guard','manager'],0x9a7a8e,'dressing'],N1:['Bastidores oeste',['actor','musician','staff','guard'],0x6a5a4a,'crates'],
-  N2:['Palco',['actor','musician','staff','guard'],0x5a2e3a,'stage'],N3:['Bastidores leste',['actor','musician','staff','guard'],0x6a5a4a,'crates'],
-  NE:['Camarim da soprano',['actor','staff','guard','manager'],0xa88aa0,'dressing'],W:['Camarote oeste',['suit','waiter','guard','manager'],0x8e2f38,'boxes'],
-  CW:['Foyer lateral',['suit','waiter','actor','guard','manager','staff'],0xb9a888,'tables'],C:['Plateia',['suit','waiter','guard','manager'],0x7a2432,'seats'],
-  CE:['Bar do intervalo',['suit','waiter','guard','manager'],0xa89878,'bar'],E:['Camarote VIP',['suit','waiter','guard','manager'],0x8e2f38,'boxes'],
-  SW:['Bilheteria',['suit','staff','guard','manager'],0xb0a184,'reception'],S1:['Administração',['manager','guard','staff'],0x9aa2a8,'office'],
-  F:['Foyer principal',['suit','waiter','actor','musician','guard','manager','staff'],0xc9bfa8,'tables'],S2:['Guarda-volumes',['suit','staff','guard'],0x9aa2a8,'shelf'],
-  SE:['Sala de segurança',['guard'],0x77808a,'security']},
- cardRoom:'E',locked:['26,4'],safeRoom:'S1',terminalRoom:'SE',keyRoom:'N1',cardPickupRoom:'S1',
- uniforms:[['NW','actor','Vestir figurino do elenco (camarins)',0x5c2440],['N3','staff','Vestir uniforme de equipe de palco (bastidores)',0x27313d],
-  ['CE','waiter','Vestir uniforme de garçom (bar)',0xe8e4da],['SE','guard','Vestir uniforme de segurança (sala de segurança)',0x1d2f52]],
- poison:{room:'E',target:'Maestro Vittorio Lanza',label:'Envenenar o champanhe do maestro (camarote VIP)'},
- gas:{room:'N3',label:'Abrir o gás do aquecedor dos bastidores',msg:'O aquecedor dos bastidores explodiu'},
- chand:{room:'C',label:'Soltar o lustre do auditório (corda nos bastidores)'},
+3:{title:'THE FINAL ACT',loc:'Teatro de Ópera Aurora',dif:'Intermediária',roof:0x3a2a3a,wall:0xe8dcc4,ground:0x3c4046,
+ desc:'Uma ópera de verdade: foyer com bilheteria e bar, plateia em leque que estreita rumo ao palco, fosso de orquestra, coxias assimétricas, camarins dos dois alvos em lados opostos e doca de cenários ao norte. Noite de estreia, casa cheia.',
+ targets:['Maestro Vittorio Lanza','Soprano Elena Marchetti'],exitName:'carro de fuga na rua principal, esquina oeste',
+ targetWhere:'o maestro alterna camarim, fosso, palco e cantina; a soprano vai do camarim ao palco, ao camarote VIP e ao bar do intervalo',optional:'partitura original no cofre do escritório da direção',
+ layout:{bounds:{x1:-27,z1:-32,x2:28,z2:31},spawn:[0,28],spawnYaw:3.14,
+extract:{x:-24,z:28,r:3,label:"Rua principal, esquina oeste - carro de fuga"},
+rooms:{
+foyer:["Foyer principal",["suit","waiter","guard","manager"],0x7a5c3e,"reception",-12,16,12,24,false],
+bilheteria:["Bilheteria",["suit","staff","manager","guard"],0x6b4f35,"reception",-20,16,-12,24,false],
+bar:["Bar do intervalo",["suit","waiter","manager","guard"],0x5e2434,"bar",12,16,21,24,false],
+seguranca:["Seguranca / CCTV",["guard","manager"],0x2e3440,"security",21,16,26,24,false],
+loja:["Loja e cafe do foyer",["suit","waiter","staff"],0x8a6d4b,"cafe",-20,10,-14,16,false],
+cloakroom:["Guarda-volumes",["suit","maid","staff","guard"],0x4b3a5a,"locker",14,8,20,16,false],
+plateia_fundos:["Plateia - fundos (leque largo)",["suit","waiter","guard","manager"],0x6e1423,"fanseats",-14,8,14,16,false],
+plateia_meio:["Plateia - meio",["suit","waiter","guard","manager"],0x7d1a2a,"fanseats",-12,0,12,8,false],
+plateia_frente:["Plateia - frente (leque estreito)",["suit","waiter","guard"],0x8c2133,"fanseats",-10,-6,10,0,false],
+fosso:["Fosso da orquestra",["musician","conductor","staff","guard"],0x1f1a2e,"pit",-8,-9,8,-6,false],
+palco:["Palco",["actor","musician","conductor","staff","guard"],0x3a2a18,"stage",-11,-19,11,-9,false],
+corredor_oeste:["Corredor lateral oeste",["suit","waiter","staff","guard"],0x54443a,"waiting",-18,0,-12,8,false],
+camarotes_oeste:["Camarotes oeste",["suit","waiter","manager"],0x5c2e4a,"boxes",-18,-6,-10,0,false],
+corredor_leste:["Corredor lateral leste",["suit","waiter","staff","guard"],0x54443a,"waiting",12,0,18,8,false],
+camarote_vip:["Camarote VIP (cartao)",["suit","waiter","manager","guard"],0x7a1f3d,"boxes",10,-6,18,0,false],
+passagem_oeste:["Passagem do proscenio oeste",["staff","actor","musician","guard"],0x3d3630,"waiting",-18,-9,-8,-6,false],
+passagem_leste:["Passagem do proscenio leste",["staff","actor","musician","guard"],0x3d3630,"waiting",8,-9,18,-6,false],
+coxia_oeste:["Coxia oeste (cenografia)",["actor","staff","musician","guard"],0x2f2a26,"crates",-18,-19,-11,-9,false],
+coxia_leste:["Coxia leste (stage door)",["actor","staff","musician","guard"],0x2f2a26,"crates",11,-18,18,-9,false],
+corredor_bastidores:["Corredor dos bastidores",["actor","musician","conductor","staff","maid","guard"],0x453b33,"waiting",-11,-23,11,-19,false],
+camarim_maestro:["Camarim do Maestro",["conductor","musician","maid","staff"],0x274156,"dressing",-18,-23,-11,-19,false],
+camarim_soprano:["Camarim da Soprano",["actor","maid","staff"],0x6e2b4f,"dressing",11,-23,18,-18,false],
+sala_ensaio:["Sala de ensaio",["actor","musician","conductor","staff"],0x3e5c50,"dressing",-6,-29,8,-23,false],
+oficina:["Oficina de cenarios e figurinos",["staff","mechanic","guard"],0x4a4238,"crates",-18,-29,-6,-23,false],
+escritorio:["Escritorio da direcao",["manager","guard","executive"],0x33415c,"office",8,-29,18,-23,false],
+cantina:["Cantina dos artistas (green room)",["actor","musician","staff","waiter","chef","maid"],0x5c6e46,"cafe",-24,-23,-18,-15,false],
+},
+doors:[[-6,16,0,0,0],[6,16,0,0,0],[-12,20,1,0,0],[12,20,1,0,0],[0,24,0,0,0],[-17,16,0,0,0],[-14,13,1,0,0],[-20,13,1,0,0],[-7,8,0,0,0],[7,8,0,0,0],[14,12,1,0,0],[17,16,0,0,0],[20,12,1,0,0],[21,20,1,1,0],[16,24,0,0,0],[23,24,0,1,0],[-12,4,1,0,0],[12,4,1,0,0],[-5,0,0,0,0],[5,0,0,0,0],[-14,0,0,0,0],[-18,4,1,1,0],[15,0,0,0,1],[-10,-3,1,0,0],[10,-3,1,0,1],[4,-9,0,0,0],[-14,-6,0,0,0],[14,-6,0,0,1],[-8,-7.5,1,0,0],[8,-7.5,1,0,0],[-14,-9,0,0,0],[14,-9,0,0,0],[-11,-14,1,0,0],[11,-14,1,0,0],[-6,-19,0,0,0],[-14,-19,0,0,0],[14,-18,0,0,0],[-11,-21,1,0,0],[11,-21,1,0,0],[0,-23,0,0,0],[-14,-23,0,1,0],[-6,-26,1,1,0],[8,-26,1,1,0],[9.5,-23,0,1,0],[-18,-17,1,0,0],[-24,-19,1,0,0],[-12,-29,0,1,0],[18,-26,1,1,0],[18,-13,1,1,0]],
+extZones:[{id:"rua_principal",name:"Rua principal / marquise",x1:-27,z1:24,x2:28,z2:31},{id:"beco_oeste_sul",name:"Beco oeste - servico da loja",x1:-27,z1:10,x2:-20,z2:24},{id:"beco_oeste_meio",name:"Beco oeste - saidas de incendio",x1:-25,z1:-9,x2:-18,z2:10},{id:"patio_servico_oeste",name:"Patio de servico oeste",x1:-27,z1:-15,x2:-18,z2:-9},{id:"beco_cantina",name:"Beco da cantina",x1:-27,z1:-23,x2:-24,z2:-15},{id:"patio_noroeste",name:"Patio noroeste",x1:-27,z1:-32,x2:-18,z2:-23},{id:"doca_norte",name:"Doca de carga de cenarios (norte)",x1:-18,z1:-32,x2:24,z2:-29},{id:"patio_artistas",name:"Patio dos artistas / stage door leste",x1:18,z1:-29,x2:24,z2:8},{id:"beco_leste_sul",name:"Beco leste sul",x1:20,z1:8,x2:28,z2:16},{id:"passagem_seguranca",name:"Passagem leste da seguranca",x1:26,z1:16,x2:28,z2:24}],
+cameras:[[-10,17,2.6,"Foyer"],[18,17,3.4,"Bar"],[-12,9,0.0,"Plateia fundos"],[16,1,5.0,"Corredor do camarote VIP"],[-16,-10,1.57,"Coxia oeste"],[16,-17,4.71,"Stage door leste"],[0,-22,3.14,"Bastidores"],[-16,-28,1.57,"Oficina / doca"]],
+containers:[[-18,11,"armário — armario da loja"],[19,9,"armário — guarda-volumes cheio"],[-17,-18,"armário — caixa de cenografia"],[-23,-22,"armário — despensa da cantina"]],
+uniforms:[[20,23,"waiter","Vestir uniforme de garçom",0xe8e4da],[-17,-22,"musician","Vestir fraque de músico da orquestra",0x14161c],[17,-17,"actor","Vestir figurino do coro",0x5c2440],[25,23,"guard","Vestir uniforme de segurança",0x1d2f52]],
+safe:[17,-28],terminal:[22,22.8],key:[-23,-16],cardPickup:[9,-28],cardRoom:"camarote_vip",
+opps:[
+{type:"poison",x:14,z:-20,label:"Envenenar o chá da soprano na penteadeira do camarim",target:"Soprano Elena Marchetti"},
+{type:"sabotage",x:-15,z:-12,label:"Sabotar o quadro de gás e pirotecnia da coxia oeste",target:"",msg:"A coxia oeste explode em chamas durante a troca de cenario.",radius:5.5},
+{type:"drop",x:0,z:-14,label:"Soltar o lustre de cristal sobre o palco (contrapesos na coxia leste)",target:"",lever:[15,-16]},
+{type:"accident",x:-4,z:-16,label:"Soltar o alçapão do palco sob o pódio do maestro",target:"Maestro Vittorio Lanza",msg:"O alcapao cede sob o maestro no climax do ato.",r:2.4},
+],
+distract:[19,18,"Ligar o som do bar do intervalo (distração)"],
+supplies:[-16,11.5],
+panel:[-16.5,-7.5],
+fenceColor:0x3a2e26,
+ground:[[-27,24,28,31,0x34383e],[-27,-32,28,-29,0x4a4a4a]],
+},
  cast:()=>[
-  P('Maestro Vittorio Lanza','target','suit',['E','C','N1','E'],'drink',{shirt:0x14161c,prop:'wine',wait:8}),
-  P('Soprano Elena Marchetti','target','actor',['NE','N2','NW','NE'],'talk',{shirt:0x8e2f5a,female:true,dress:true,outfit:'gala',wait:8}),
+  P('Maestro Vittorio Lanza','target','conductor',[],'work',{shirt:0x14161c,wait:7,
+    route:[[-14,-21],[-11,-21],[-6,-20],[-6,-19],[-4,-14],[4,-9],[2,-7.5],[4,-9],[0,-14],[-11,-14],[-15,-17],[-18,-17],[-21,-19],[-18,-17],[-14,-14],[-11,-14],[0,-16],[-6,-19],[-3,-21],[0,-23],[0,-26],[0,-23],[-8,-21],[-11,-21]]}),
+  P('Soprano Elena Marchetti','target','actor',[],'talk',{shirt:0x7a1f3d,female:true,dress:true,outfit:'gala',prop:'wine',wait:7,
+    route:[[14,-20],[14,-18],[14,-14],[11,-14],[4,-13],[11,-14],[14,-9],[14,-7.5],[14,-6],[14,-3],[15,0],[15,4],[12,4],[7,4],[7,8],[6,12],[6,16],[6,20],[12,20],[16,20],[12,20],[6,20],[6,16],[6,12],[7,8],[7,4],[12,4],[15,4],[15,0],[14,-3],[14,-6],[14,-7.5],[14,-9],[14,-14],[14,-18]]}),
   P('Segurança do Maestro','guard','guard',[],'guard',{follow:'Maestro Vittorio Lanza',off:[1.5,1.1],speed:1.7}),
-  P('Segurança da Soprano','guard','guard',[],'guard',{follow:'Soprano Elena Marchetti',off:[-1.5,1.1],speed:1.7}),
-  ...guards(['Comandante Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa','Guarda Ramos'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW'],['SE','S2','F','SE']]),
-  P('Diretora Helena Vaz','manager','manager',['F','C','E','F'],'work',{shirt:0x4a1f2e,female:true,dress:true,outfit:'gala',enforcer:'staff'}),
-  P('Figurinista Marta','staff','staff',['NW','NE','NW'],'work',{shirt:0x7a4a8e,female:true,enforcer:'actor'}),
-  P('Contrarregra Ivo','staff','staff',['N1','N3','N2','N1'],'work',{shirt:0x27313d,hat:'cap'}),
-  P('Iluminador Caio','staff','staff',['N3','C','N3'],'work',{shirt:0x22262e,hat:'cap'}),
-  P('Violinista Iara','musician','musician',['N2','CW','N2'],'dance',{shirt:0x14161c,female:true,dress:true,outfit:'gala',prop:'violin'}),
-  P('Violoncelista Rui','musician','musician',['N2','N1','N2'],'work',{shirt:0x14161c,prop:'violin'}),
-  P('Ator Bruno','actor','actor',['NW','N2','CW','NW'],'talk',{shirt:0x5c2440}),
-  P('Atriz Lívia','actor','actor',['NE','N2','CE','NE'],'talk',{shirt:0x2e6f8e,female:true,dress:true,outfit:'gala'}),
-  P('Garçom Enzo','waiter','waiter',['CE','E','C','CE'],'tray',{shirt:0xe8e4da,prop:'tray'}),
-  P('Garçonete Maira','waiter','waiter',['CW','W','C','CW'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
-  P('Bilheteira Lia','staff','staff',['SW','F','SW'],'work',{shirt:0x6e1423,female:true}),
-  ...guests(['Patrono Álvaro','Patronesse Beatriz','Crítico Sandro','Empresária Sofia','Juiz Almeida','Dama Clara','Banqueiro Otto','Condessa Vera','Arquiteto Prado','Poetisa Nina','Diplomata Reis','Colecionadora Aiko','Editor Ramos','Viúva Helena','Tenor Aposentado','Mecenas Jorge'],
-    ['C','W','E','CE','CW','F'],'gala',['sit','drink','talk','eat','phone','sit'],[0x8e2f38,0x2e5a7a,0xc96a2e,0x4a7a52,0x7a4a8e,0xd9a441])
+  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa','Guarda Ramos'],[
+    ['foyer','plateia_fundos','plateia_meio','corredor_oeste','camarotes_oeste','plateia_frente','plateia_meio','plateia_fundos'],
+    ['bar','foyer','plateia_fundos','cloakroom'],
+    ['corredor_leste','camarote_vip','passagem_leste','coxia_leste','palco','coxia_oeste','passagem_oeste','camarotes_oeste','corredor_oeste','plateia_meio'],
+    ['corredor_bastidores','camarim_maestro','coxia_oeste','palco','coxia_leste','camarim_soprano'],
+    ['sala_ensaio','oficina','camarim_maestro','corredor_bastidores'],
+    ['escritorio','corredor_bastidores','camarim_soprano','coxia_leste','passagem_leste','camarote_vip','corredor_leste','plateia_meio','plateia_fundos','foyer','bar','seguranca'],
+    ['bilheteria','loja','plateia_fundos','foyer']]),
+  P('Diretor do Teatro Vasques','staff','manager',['escritorio','foyer','camarote_vip','escritorio'],'work',{shirt:0x2c2118,enforcer:'manager',prop:'clipboard'}),
+  P('Garçom do Intervalo Enzo','staff','waiter',['bar','foyer','camarote_vip','corredor_leste'],'tray',{shirt:0xe8e4da,prop:'tray'}),
+  P('Garçonete Maira','staff','waiter',['bar','cloakroom','foyer','bar'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
+  P('Bilheteira Paula','staff','staff',['bilheteria','loja','foyer','bilheteria'],'work',{shirt:0x5c2440,female:true}),
+  P('Atendente do Guarda-Volumes Lúcia','staff','maid',['cloakroom','foyer','cloakroom'],'clean',{shirt:0x707a84,female:true}),
+  P('Spalla da Orquestra Rui','staff','musician',['fosso','sala_ensaio','cantina','fosso'],'work',{shirt:0x14161c}),
+  P('Violoncelista Nina','staff','musician',['fosso','cantina','sala_ensaio','fosso'],'work',{shirt:0x14161c,female:true}),
+  P('Flautista Aiko','staff','musician',['sala_ensaio','fosso','cantina','sala_ensaio'],'work',{shirt:0x14161c,female:true}),
+  P('Tenor do Coro Marco','staff','actor',['coxia_oeste','palco','cantina','coxia_leste'],'talk',{shirt:0x5c2e4a}),
+  P('Soprano do Coro Lia','staff','actor',['coxia_leste','palco','passagem_leste','cantina'],'talk',{shirt:0x7a1f3d,female:true,dress:true,outfit:'gala'}),
+  P('Técnico de Palco Breno','staff','staff',['oficina','coxia_oeste','passagem_oeste','oficina'],'work',{shirt:0x27313d,hat:'cap'}),
+  P('Maquinista Hugo','staff','mechanic',['oficina','coxia_leste','corredor_bastidores','oficina'],'work',{shirt:0x4a5a68,hat:'cap'}),
+  P('Camareira dos Camarins Dora','staff','maid',['camarim_soprano','corredor_bastidores','camarim_maestro','cantina'],'clean',{shirt:0x707a84,female:true}),
+  ...guests(['Espectadora Beatriz','Espectador Sandro','Espectadora Clara','Espectador Otto Reis','Espectadora Vera','Espectador Prado','Espectadora Nina','Espectador Jorge','Espectadora Aiko','Espectador Reis','Espectadora Helena','Espectador Almeida','Espectadora Sofia','Espectador Ramos'],
+    ['foyer','bar','plateia_fundos','plateia_meio','plateia_frente','camarotes_oeste'],'gala',['drink','talk','eat','phone','drink','talk'],
+    [0x23283a,0x4a1f2e,0x2c3038,0x2e3a5a,0x6e1423,0x3a2c14])
  ],
- brief:{body:'<p>Noite de estreia no Teatro Aurora. O Diretório lava dinheiro em patrocínio cultural — e dois dos seus nomes sobem ao palco. <strong>Maestro Vittorio Lanza</strong> brinda no camarote VIP e se tranca no camarim no intervalo. <strong>Soprano Elena Marchetti</strong> aquece a voz sozinha e canta a ária principal.</p><p>Você entra pelo foyer como patrono. Elenco e músicos cruzam camarins e bastidores; equipe de palco abre qualquer porta; garçons servem os camarotes. A figurinista conhece cada artista, a diretora conhece cada funcionário.</p><p>O camarote VIP pede passe. Quando os dois caírem, saia pela porta dos artistas, no pátio norte. Aplausos são opcionais.</p>',
-  objectives:['Eliminar o Maestro Vittorio Lanza.','Eliminar a Soprano Elena Marchetti.','(Opcional) Pegar a partitura cifrada no cofre da administração.','(Oportunidade) Champanhe do maestro, chá da soprano, lustre do auditório ou gás dos bastidores.','Fugir pela saída dos artistas (pátio norte).'],
-  targetDesc:'Lanza: maestro e lavador de dinheiro do Diretório, camarote e camarim. Elena: soprano e mensageira das contas europeias, palco e camarins.',
-  intel:['38 pessoas: plateia de gala, orquestra, elenco, equipe de palco e 9 seguranças.','Camarins e bastidores: só elenco, músicos, equipe e segurança. Camarote VIP pede passe.','Câmeras no foyer, plateia, camarote, bastidores e segurança. Terminal na sala de segurança.','Figurinos nos camarins, uniforme de palco nos bastidores, garçom no bar.']}},
-5:{title:'WHITE COAT',loc:'Clínica Santa Clara',dif:'Intermediária',roof:0x4a5a68,wall:0xeef2f2,ground:0x3c4046,
- desc:'O cirurgião do Diretório opera fora dos registros. Hoje o paciente é ele.',
- targets:['Dr. Heitor Vasconcelos'],exitName:'Saída das ambulâncias (pátio norte)',extract:{x:-26,z:-22.2,r:2.7,label:'Saindo pela área das ambulâncias…'},
- targetWhere:'consultório, enfermaria, centro cirúrgico e sala de descanso',optional:'prontuários no cofre da administração',
- rooms:{NW:['Centro cirúrgico',['doctor','nurse','guard'],0xd8e8e4,'surgery'],N1:['UTI',['doctor','nurse','guard','patient'],0xdde8ea,'beds'],
-  N2:['Consultório do Dr. Heitor',['doctor','nurse','guard','manager'],0xe8e2d4,'office'],N3:['Laboratório',['doctor','nurse','scientist','guard'],0xd8e4dc,'lab'],
-  NE:['Farmácia',['nurse','doctor','guard','scientist'],0xdce8d8,'pharmacy'],W:['Enfermaria oeste',['patient','nurse','doctor','guard'],0xe4ecec,'beds'],
-  CW:['Corredor clínico',['suit','doctor','nurse','patient','guard','manager'],0xdfe6e6,'tables'],C:['Sala de espera',['suit','patient','nurse','guard','manager'],0xe8ecec,'waiting'],
-  CE:['Cafeteria',['suit','patient','nurse','doctor','guard'],0xe8e0cc,'cafe'],E:['Enfermaria leste',['patient','nurse','doctor','guard'],0xe4ecec,'beds'],
-  SW:['Administração',['manager','guard','nurse'],0xd8dcd8,'office'],S1:['Sala de descanso',['doctor','nurse','guard'],0xe2dcc8,'sofa'],
-  F:['Recepção',['suit','patient','nurse','doctor','guard','manager'],0xeef2f2,'reception'],S2:['Vestiário',['doctor','nurse','guard','patient'],0xd8e0e4,'shelf'],
-  SE:['Segurança e arquivo',['guard','manager'],0xc8d0d4,'security']},
- cardRoom:'NW',locked:['-12,4'],safeRoom:'SW',terminalRoom:'SE',keyRoom:'S2',cardPickupRoom:'SW',
- uniforms:[['S2','doctor','Vestir jaleco de médico (vestiário)',0xf2f4f6],['S2','nurse','Vestir uniforme de enfermagem (vestiário)',0x2e7a8e],
-  ['W','patient','Vestir roupa de paciente (enfermaria)',0x9fc4d8],['SE','guard','Vestir uniforme de segurança',0x1d2f52]],
- poison:{room:'S1',target:'Dr. Heitor Vasconcelos',label:'Envenenar o café do Dr. Heitor (sala de descanso)'},
- gas:{room:'NW',label:'Abrir a válvula de gás medicinal (centro cirúrgico)',msg:'O gás medicinal explodiu'},
- chand:{room:'C',label:'Soltar a luminária da sala de espera'},
+ brief:{body:'<p>Noite de estreia no <strong>Teatro de Ópera Aurora</strong>. Você entra pela rua principal, sob a marquise: foyer com bilheteria a oeste e bar do intervalo a leste, plateia em leque estreitando até o fosso da orquestra e o palco. Atrás do proscênio, coxias assimétricas, camarins, sala de ensaio, oficina com doca de cenários e a cantina dos artistas.</p><p><strong>Maestro Vittorio Lanza</strong> alterna camarim, fosso, palco e cantina. <strong>Soprano Elena Marchetti</strong> sai do camarim para o palco, sobe ao camarote VIP — que pede cartão, guardado no escritório trancado da direção — e desce ao bar. Músicos vivem no fosso e no ensaio; o coro, nas coxias; garçons, no foyer e nos camarotes.</p><p>Quando os dois caírem, o carro espera na esquina oeste da rua principal. Aplausos não são para você.</p>',
+  objectives:['Eliminar o Maestro Vittorio Lanza.','Eliminar a Soprano Elena Marchetti.','(Opcional) Pegar a partitura original no cofre do escritório da direção.','(Oportunidade) Chá da soprano, alçapão do maestro, lustre sobre o palco ou pirotecnia da coxia.','Fugir pelo carro na rua principal, esquina oeste.'],
+  targetDesc:'Maestro: camarim oeste, fosso, palco, cantina e sala de ensaio. Soprano: camarim leste, palco, camarote VIP, foyer e bar.',
+  intel:['37 pessoas: plateia de gala, orquestra, coro de figurino, equipe de palco e 8 seguranças.','Camarote VIP pede cartão (escritório da direção, trancado — chave na cantina).','Uniformes: garçom, músico, figurino do coro e segurança.','Becos contornam o prédio inteiro; a doca norte e o pátio dos artistas são rotas de flanco.']}},
+5:{title:'WHITE COAT',loc:'Hospital Santa Clara',dif:'Intermediária',roof:0x4a5a68,wall:0xeef2f2,ground:0x8a9a8e,
+ desc:'Um hospital com fluxo de verdade: praça e recepção ao sul, baia de ambulâncias separada a oeste, triagem e trauma, consultórios e diagnóstico no meio, enfermarias com leitos ao norte e o bloco asséptico com cartão — UTI, vestiário cirúrgico e centro cirúrgico.',
+ targets:['Dr. Heitor Vasconcelos'],exitName:'ambulância na baia oeste',
+ targetWhere:'o Dr. Heitor ronda administração, UTI, centro cirúrgico, consultório, café, triagem, trauma e enfermarias',optional:'prontuários adulterados no cofre da administração',
+ layout:{bounds:{x1:-28,z1:-22,x2:32,z2:29},spawn:[18,26],spawnYaw:3.14,
+extract:{x:-18,z:26,r:3.5,label:"Baia das ambulancias - saida de ambulancia"},
+rooms:{
+recepcao:["Recepcao principal",["patient","staff","guard","manager","executive"],0xb8c4c9,"reception",8,14,22,22,false],
+espera:["Sala de espera",["patient","staff","guard"],0xa9b8ad,"waiting",-2,14,8,22,false],
+triagem:["Triagem",["patient","nurse","doctor","guard"],0xc9b458,"triage",-12,14,-2,22,false],
+trauma:["Emergencia / trauma",["patient","nurse","doctor","guard"],0xb84a4a,"ambulance",-22,14,-12,22,false],
+consultorio_1:["Consultorio 1",["patient","doctor","nurse"],0x9fb6c3,"consult",-2,6,6,14,false],
+consultorio_2:["Consultorio 2",["patient","doctor","nurse"],0x93aebf,"consult",6,6,13,14,false],
+consultorio_3:["Consultorio 3 (diretoria medica)",["doctor","nurse","manager"],0x87a5ba,"consult",13,6,20,14,false],
+farmacia:["Farmacia",["staff","nurse","doctor","manager"],0x7fae8e,"pharmacy",20,6,28,14,false],
+cafe_visitantes:["Cafe dos visitantes",["patient","staff","waiter","doctor","nurse"],0xc2a878,"cafe",22,14,28,22,false],
+corredor_central:["Corredor central (hospital street)",["patient","doctor","nurse","staff","guard","maid"],0xc7cdd1,"waiting",-14,2,20,6,false],
+corredor_triagem:["Corredor da triagem",["patient","nurse","doctor","guard"],0xbcc5c9,"waiting",-6,6,-2,14,false],
+enfermaria_a:["Enfermaria A (leitos)",["patient","nurse","doctor","maid"],0xa8c3b8,"ward",-14,-10,-2,2,false],
+enfermaria_b:["Enfermaria B (leitos)",["patient","nurse","doctor","maid"],0x9db8ac,"ward",-2,-8,8,2,false],
+uti:["UTI (cartao)",["doctor","nurse","patient"],0x5b7d99,"icu",8,-12,16,2,false],
+centro_cirurgico:["Centro cirurgico (cartao)",["doctor","nurse"],0xd7e3e8,"surgery",16,-20,28,-8,false],
+vestiario_cirurgico:["Vestiario cirurgico / escovacao (cartao)",["doctor","nurse","staff"],0x8fa8b5,"locker",16,-8,24,2,false],
+administracao:["Administracao",["manager","executive","guard","staff"],0x6b7a8d,"office",24,-8,30,2,false],
+seguranca:["Seguranca / CCTV",["guard","manager"],0x2e3440,"security",20,2,28,6,false],
+isolamento:["Isolamento (cartao)",["doctor","nurse","patient"],0x7d8f6a,"icu",-14,-20,-2,-10,false],
+esterilizacao:["Esterilizacao / CME",["staff","nurse","doctor"],0xa3b5a0,"lab",8,-20,16,-12,false],
+raio_x:["Raio-X / imagem",["patient","staff","doctor","nurse"],0x4a5568,"xray",-22,4,-14,14,false],
+laboratorio:["Laboratorio",["staff","scientist","doctor","nurse"],0x8e9e6b,"lab",-14,6,-6,14,false],
+observacao:["Observacao",["patient","nurse","doctor"],0xb0bfae,"ward",-22,-6,-14,4,false],
+vestiario_funcionarios:["Vestiario dos funcionarios",["nurse","doctor","staff","maid"],0x7a8699,"locker",-22,-14,-14,-6,false],
+},
+doors:[[8,18,1,0,0],[15,22,0,0,0],[16,14,0,0,0],[22,18,1,0,0],[25,22,0,0,0],[-2,18,1,0,0],[2,14,0,0,0],[-12,18,1,0,0],[-4,14,0,0,0],[-17,22,0,0,0],[-18,14,0,0,0],[-18,4,0,0,0],[-14,-2,1,0,0],[-18,-6,0,0,0],[-14,-12,1,1,0],[-18,-14,0,1,0],[-10,6,0,0,0],[-4,6,0,0,0],[-2,10,1,0,0],[9,6,0,0,0],[16,6,0,0,0],[24,6,0,1,0],[-8,2,0,0,0],[3,2,0,0,0],[12,2,0,0,1],[18,2,0,0,1],[20,4,1,1,0],[-2,-4,1,0,0],[-8,-10,0,0,1],[3,-8,0,0,0],[8,-4,1,0,1],[12,-12,0,1,0],[16,-10,1,0,1],[16,-16,1,0,1],[20,-8,0,0,1],[24,-4,1,1,0],[26,2,0,1,0],[-2,-14,1,1,0]],
+extZones:[{id:"praca_principal",name:"Praca da entrada principal",x1:-2,z1:22,x2:31,z2:29},{id:"baia_ambulancias",name:"Baia das ambulancias",x1:-28,z1:22,x2:-2,z2:29},{id:"rua_lateral_oeste",name:"Rua lateral oeste",x1:-28,z1:-14,x2:-22,z2:22},{id:"patio_servico_noroeste",name:"Patio de servico noroeste",x1:-28,z1:-22,x2:-14,z2:-14},{id:"patio_norte",name:"Patio norte de servico",x1:-14,z1:-22,x2:32,z2:-20},{id:"jardim_terapeutico",name:"Jardim terapeutico (corte interno)",x1:-2,z1:-20,x2:8,z2:-8},{id:"beco_leste_norte",name:"Beco leste norte",x1:28,z1:-20,x2:32,z2:-8},{id:"beco_leste_meio",name:"Beco leste da administracao",x1:30,z1:-8,x2:32,z2:2},{id:"beco_leste_sul",name:"Beco leste sul / entregas da farmacia",x1:28,z1:2,x2:32,z2:22}],
+cameras:[[9,15,2.8,"Recepcao"],[-11,15,2.2,"Triagem"],[-21,15,1.57,"Trauma"],[19,3,4.71,"Corredor central"],[-1,-7,3.14,"Enfermaria B"],[17,-7,0.0,"Vestiario cirurgico"],[27,7,3.9,"Farmacia"],[-21,23,0.0,"Baia das ambulancias"]],
+containers:[[27,13,"armário — armario controlado da farmacia"],[-13,13,"armário — geladeira de amostras do laboratorio"],[-21,-13,"armário — armario do vestiario"],[-13,-9,"armário — carrinho de curativos da enfermaria a"]],
+uniforms:[[-21,-7,"nurse","Vestir pijama cirúrgico de enfermagem",0x2e7a8e],[12,13,"doctor","Vestir jaleco médico",0xf2f4f6],[7,21,"patient","Vestir pijama de paciente",0x9fc4d8],[27,3,"guard","Vestir uniforme de segurança",0x1d2f52]],
+safe:[29,-7],terminal:[21,3],key:[-20,-10.5],cardPickup:[25,-7],cardRoom:"centro_cirurgico",
+opps:[
+{type:"poison",x:25,z:18,label:"Envenenar o café do Dr. Heitor no café dos visitantes",target:"Dr. Heitor Vasconcelos"},
+{type:"sabotage",x:12,z:-16,label:"Sabotar a autoclave e a rede de gases da esterilização",target:"",msg:"A autoclave da CME explode e a rede de gases incendeia.",radius:5},
+{type:"drop",x:22,z:-14,label:"Soltar a luminária cirúrgica sobre a mesa de operação",target:"",lever:[17.5,-18.5]},
+{type:"accident",x:12,z:-6,label:"Soltar o cilindro de oxigênio na UTI ao lado do Dr. Heitor",target:"Dr. Heitor Vasconcelos",msg:"O cilindro tomba e a valvula rompe ao lado do Dr. Heitor."},
+],
+distract:[4,20,"Ligar a TV da sala de espera (distração)"],
+supplies:[27,12],
+panel:[-20,12],
+fenceColor:0x8aa4b4,
+ground:[[-2,22,31,29,0x9aa2a8],[-28,22,-2,29,0x6a7078],[-2,-20,8,-8,0x7a9a6a]],
+},
  cast:()=>[
-  P('Dr. Heitor Vasconcelos','target','doctor',['N2','W','S1','NW','N2'],'work',{shirt:0xf2f4f6,prop:'clipboard',wait:8}),
-  P('Segurança do Diretor','guard','guard',[],'guard',{follow:'Dr. Heitor Vasconcelos',off:[1.5,1.1],speed:1.7}),
-  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW']]),
-  P('Diretora Clínica Marta','manager','manager',['SW','F','C','SW'],'work',{shirt:0x2c3e50,female:true,enforcer:'doctor',prop:'clipboard'}),
-  P('Enfermeira-Chefe Rosa','nurse','nurse',['CW','W','E','CW'],'work',{shirt:0x2e7a8e,female:true,enforcer:'nurse',prop:'clipboard'}),
-  P('Dr. Paulo Mendes','doctor','doctor',['N1','N2','CW','N1'],'work',{shirt:0xf2f4f6,prop:'clipboard'}),
-  P('Dra. Lívia Prado','doctor','doctor',['N3','NE','CW','N3'],'work',{shirt:0xf2f4f6,female:true,prop:'clipboard'}),
-  P('Enfermeiro Caio','nurse','nurse',['W','CW','S1','W'],'work',{shirt:0x2e7a8e}),
-  P('Enfermeira Bia','nurse','nurse',['E','CE','CW','E'],'tray',{shirt:0x3a9aae,female:true,prop:'tray'}),
-  P('Farmacêutica Nina','scientist','scientist',['NE','N3','NE'],'work',{shirt:0xdfe6ea,female:true}),
-  P('Recepcionista Lia','staff','manager',['F','C','F'],'work',{shirt:0x24303e,female:true}),
-  P('Maqueiro Jorge','staff','nurse',['CW','F','E','CW'],'work',{shirt:0x4a7a8e,hat:'cap'}),
-  ...guests(['Paciente Almeida','Paciente Beatriz','Paciente Sandro','Paciente Sofia','Paciente Otto','Paciente Clara','Paciente Reis','Paciente Aiko','Visitante Vera','Visitante Prado','Paciente Nina','Paciente Jorge','Visitante Helena','Paciente Ramos'],
-    ['C','CE','W','E','F'],'casual',['sit','drink','talk','phone','eat','sit'],[0x9fc4d8,0xb8d4e4,0x8ab4c8,0xd8e4ea,0xa8c8b8,0xc8b8d8])
+  P('Dr. Heitor Vasconcelos','target','doctor',[],'work',{shirt:0xf2f4f6,prop:'clipboard',wait:6,
+    route:[[27,-3],[26,2],[24,4],[20,4],[12,4],[12,2],[12,-6],[16,-10],[22,-14],[20,-8],[20,-3],[18,2],[16,4],[16,6],[16,10],[16,14],[15,18],[22,18],[25,18],[22,18],[15,18],[8,18],[3,18],[-2,18],[-7,18],[-12,18],[-17,18],[-18,14],[-18,9],[-18,4],[-18,-1],[-14,-2],[-8,-4],[-2,-4],[3,-4],[8,-4],[12,-6],[12,-12],[12,-16],[16,-16],[22,-14],[20,-8],[20,-3],[24,-4]]}),
+  P('Segurança do Diretor Clínico','guard','guard',[],'guard',{follow:'Dr. Heitor Vasconcelos',off:[1.5,1.1],speed:1.7}),
+  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa','Guarda Ramos','Guarda Nunes'],[
+    ['recepcao','espera','triagem','trauma','triagem','espera'],
+    ['recepcao','cafe_visitantes','recepcao','consultorio_3','corredor_central','seguranca','corredor_central','consultorio_3'],
+    ['corredor_central','enfermaria_a','enfermaria_b'],
+    ['corredor_central','uti','enfermaria_b','enfermaria_a','observacao','raio_x','trauma','triagem','corredor_triagem'],
+    ['vestiario_cirurgico','centro_cirurgico','esterilizacao','uti','corredor_central'],
+    ['administracao','seguranca','farmacia','seguranca','corredor_central','consultorio_2','corredor_central','corredor_triagem','consultorio_1','espera','recepcao','consultorio_3','corredor_central','seguranca'],
+    ['laboratorio','corredor_central','enfermaria_a','observacao','vestiario_funcionarios','observacao','raio_x','trauma','triagem','corredor_triagem','corredor_central'],
+    ['isolamento','enfermaria_a','enfermaria_b','uti','esterilizacao','centro_cirurgico','vestiario_cirurgico','corredor_central','enfermaria_a']]),
+  P('Dra. Paula Mendes','staff','doctor',['consultorio_1','enfermaria_a','corredor_central','consultorio_1'],'work',{shirt:0xf2f4f6,female:true,prop:'clipboard',enforcer:'doctor'}),
+  P('Dr. Rafael Torres','staff','doctor',['consultorio_2','uti','centro_cirurgico','consultorio_2'],'work',{shirt:0xf2f4f6,prop:'clipboard'}),
+  P('Enfermeira-Chefe Marta','staff','nurse',['triagem','trauma','enfermaria_a','triagem'],'work',{shirt:0x2e7a8e,female:true,enforcer:'nurse'}),
+  P('Enfermeiro Caio','staff','nurse',['enfermaria_b','uti','observacao','enfermaria_b'],'work',{shirt:0x2e7a8e}),
+  P('Enfermeira Bia','staff','nurse',['observacao','vestiario_funcionarios','enfermaria_a','observacao'],'work',{shirt:0x2e7a8e,female:true}),
+  P('Técnica de Laboratório Nina','staff','scientist',['laboratorio','corredor_central','laboratorio'],'work',{shirt:0xdfe6ea,female:true,prop:'clipboard'}),
+  P('Técnico de Raio-X Breno','staff','staff',['raio_x','observacao','raio_x'],'work',{shirt:0x5a6b7a,hat:'cap'}),
+  P('Farmacêutica Lúcia','staff','staff',['farmacia','seguranca','farmacia'],'work',{shirt:0xe8f4f2,female:true}),
+  P('Recepcionista Paula','staff','staff',['recepcao','espera','cafe_visitantes','recepcao'],'work',{shirt:0x5a6b7a,female:true}),
+  P('Administrador Vasques','staff','manager',['administracao','recepcao','consultorio_3','administracao'],'work',{shirt:0x2c2118,enforcer:'manager'}),
+  P('Faxineira Dora','staff','maid',['enfermaria_b','corredor_central','espera','enfermaria_a'],'clean',{shirt:0x707a84,female:true}),
+  P('Paciente Almeida','guest','patient',['espera','triagem','consultorio_1','espera'],'sit',{shirt:0x9fc4d8}),
+  P('Paciente Beatriz','guest','patient',['espera','cafe_visitantes','espera'],'sit',{shirt:0x9fc4d8,female:true}),
+  P('Paciente Sandro','guest','patient',['enfermaria_a','corredor_central','enfermaria_a'],'sit',{shirt:0xa8c8dc}),
+  P('Paciente Clara','guest','patient',['enfermaria_b','observacao','enfermaria_b'],'sit',{shirt:0xa8c8dc,female:true}),
+  P('Paciente Otto Reis','guest','patient',['observacao','raio_x','observacao'],'sit',{shirt:0x9fc4d8}),
+  P('Visitante Vera','guest','suit',['espera','cafe_visitantes','recepcao','espera'],'talk',{shirt:0x4a7a52,female:true}),
+  P('Visitante Jorge','guest','suit',['recepcao','espera','triagem','recepcao'],'phone',{shirt:0x33415c,prop:'phone'}),
+  P('Visitante Aiko','guest','suit',['cafe_visitantes','espera','cafe_visitantes'],'eat',{shirt:0x7a4a8e,female:true,prop:'plate'}),
+  P('Visitante Ramos','guest','suit',['espera','recepcao','cafe_visitantes','espera'],'talk',{shirt:0x5a6b35})
  ],
- brief:{body:'<p>A Clínica Santa Clara é particular, discreta e cara — perfeita para operar quem não pode aparecer num hospital. <strong>Dr. Heitor Vasconcelos</strong> comanda o esquema: prontuários falsos, cirurgias fora dos registros e pacientes do Diretório que entram e saem sem nome.</p><p>Você entra pela recepção como visitante. Médicos e enfermagem circulam por tudo; pacientes esperam, comem na cafeteria e dormem nas enfermarias. O centro cirúrgico pede cartão. A enfermeira-chefe conhece cada jaleco.</p><p>Quando Heitor cair, saia pela área das ambulâncias, atrás da clínica. Sem alta médica.</p>',
-  objectives:['Eliminar o Dr. Heitor Vasconcelos.','(Opcional) Pegar os prontuários no cofre da administração.','(Oportunidade) Café envenenado, gás medicinal ou isolamento no consultório.','Fugir pela saída das ambulâncias (pátio norte).'],
-  targetDesc:'Cirurgião e diretor clínico do esquema do Diretório. Ronda consultório, enfermaria e centro cirúrgico; café sozinho na sala de descanso.',
-  intel:['31 pessoas: pacientes, visitantes, médicos, enfermagem e segurança.','Centro cirúrgico pede cartão. Farmácia e laboratório: só equipe clínica.','Jaleco e uniforme de enfermagem no vestiário; roupa de paciente na enfermaria.','Câmeras na recepção, espera, corredor, farmácia e segurança.']}},
-6:{title:'LAST TRAIN',loc:'Estação Central',dif:'Intermediária / Difícil',roof:0x3c4250,wall:0xe4dcc8,ground:0x34383e,
- desc:'O mensageiro do Diretório embarca à meia-noite com a lista completa. O trem não pode partir com ele.',
- targets:['Mensageiro Caio Ferraz'],exitName:'Carro de fuga (pátio oeste)',extract:{x:-38,z:20.1,r:2.8,label:'Entrando no carro de fuga…'},
- targetWhere:'saguão, café, cabine VIP e plataforma',optional:'lista completa no cofre da bilheteria',
- rooms:{NW:['Depósito de bagagens',['porter','conductor','guard','staff'],0x8a7a62,'luggage'],N1:['Sala dos condutores',['conductor','guard','manager'],0x9aa2a8,'office'],
-  N2:['Vagão restaurante',['suit','waiter','conductor','guard'],0x8e4a3a,'cafe'],N3:['Cabine VIP',['suit','conductor','guard','manager'],0x6e2e3a,'sofa'],
-  NE:['Locomotiva e cabine',['conductor','mechanic','guard'],0x4a545e,'security'],W:['Bilheteria',['suit','staff','guard','manager'],0xb0a184,'reception'],
-  CW:['Saguão oeste',['suit','porter','conductor','guard','manager','staff'],0xc9bfa8,'waiting'],C:['Saguão central',['suit','porter','conductor','guard','manager','staff','waiter'],0xc9bfa8,'tables'],
-  CE:['Plataforma coberta',['suit','porter','conductor','guard','manager'],0x9a958a,'platform'],E:['Vagões de passageiros',['suit','conductor','guard','porter'],0x7a8a9a,'seats'],
-  SW:['Escritório da estação',['manager','guard','conductor'],0x9aa2a8,'office'],S1:['Café da estação',['suit','waiter','porter','guard'],0xa89878,'cafe'],
-  F:['Entrada da estação',['suit','porter','conductor','guard','manager','staff','waiter'],0xc9bfa8,'tables'],S2:['Guarda-volumes',['suit','porter','guard','staff'],0x8a7a62,'luggage'],
-  SE:['Segurança da estação',['guard'],0x77808a,'security']},
- cardRoom:'N3',locked:['-12,4'],safeRoom:'W',terminalRoom:'SE',keyRoom:'NW',cardPickupRoom:'N1',
- uniforms:[['N1','conductor','Vestir uniforme de condutor (sala dos condutores)',0x1d2f52],['NW','porter','Vestir uniforme de carregador (bagagens)',0x6e4a26],
-  ['S1','waiter','Vestir uniforme de garçom (café)',0xe8e4da],['SE','guard','Vestir uniforme de segurança',0x1d2f52]],
- poison:{room:'S1',target:'Mensageiro Caio Ferraz',label:'Envenenar a bebida do mensageiro (café da estação)'},
- gas:{room:'NE',label:'Abrir a válvula de vapor da locomotiva',msg:'A caldeira da locomotiva explodiu'},
- chand:{room:'C',label:'Soltar o relógio/lustre do saguão central'},
+ brief:{body:'<p>Você entra pela praça do <strong>Hospital Santa Clara</strong>: recepção e sala de espera ao sul, café dos visitantes a leste, triagem e trauma a oeste — colados na baia de ambulâncias, separada da entrada principal. No meio, consultórios, laboratório, raio-X e farmácia; ao norte, enfermarias com leitos, observação, isolamento e o bloco asséptico: UTI, vestiário cirúrgico e centro cirúrgico, todos com cartão.</p><p><strong>Dr. Heitor Vasconcelos</strong> ronda o hospital inteiro: administração, UTI, cirurgia, consultório, café, triagem, trauma e enfermarias. O cartão fica na administração trancada; a chave-mestra, no vestiário dos funcionários. Jaleco entra em quase tudo; pijama de paciente some na espera e nas enfermarias.</p><p>Quando ele cair, uma ambulância espera na baia oeste. Ninguém questiona uma ambulância saindo.</p>',
+  objectives:['Eliminar o Dr. Heitor Vasconcelos.','(Opcional) Pegar os prontuários adulterados no cofre da administração.','(Oportunidade) Café do café dos visitantes, cilindro da UTI, autoclave da esterilização ou luminária cirúrgica.','Fugir pela ambulância na baia oeste.'],
+  targetDesc:'Diretor clínico: administração, UTI, centro cirúrgico, consultório 3, café, triagem, trauma e enfermarias — o hospital inteiro é a rotina dele.',
+  intel:['30 pessoas: médicos e enfermeiros de jaleco, pacientes de pijama hospitalar, visitantes e 9 seguranças.','Bloco asséptico pede cartão (administração trancada). Farmácia só pela segurança.','Uniformes: enfermagem, jaleco médico, pijama de paciente e segurança.','Jardim terapêutico e becos de serviço contornam o bloco norte.']}},
+6:{title:'LAST TRAIN',loc:'Estação Central',dif:'Intermediária / Difícil',roof:0x3c4250,wall:0xe4dcc8,ground:0x6a7078,
+ desc:'Um trem de luxo de 88 metros parado na plataforma: locomotiva, bagagem, dormitório, restaurante, lounge e cabine VIP com cartão, em sequência. Do outro lado da plataforma, saguão com painel de partidas, bilheteria, café, guarda-volumes e o controle de sinalização escondido atrás.',
+ targets:['Mensageiro Caio Ferraz'],exitName:'escada da passarela na ponta leste da plataforma',
+ targetWhere:'Caio atravessa o trem inteiro, desce à plataforma, encontra um contato no saguão e volta a pé até a cabine VIP',optional:'malote reserva no cofre do escritório do chefe de estação',
+ layout:{bounds:{x1:-49,z1:-25,x2:46,z2:33},spawn:[-36,24],spawnYaw:3.14,
+extract:{x:43,z:-8,r:3,label:"Escada da passarela — extremidade leste da plataforma"},
+rooms:{
+locomotiva:["Locomotiva",["conductor","mechanic","guard"],0x3a3f44,"traincar",-46,-15,-34,-11,false],
+vagaoBagagem:["Vagão de bagagem e correio",["porter","conductor","guard","mechanic"],0x5b4632,"luggage",-34,-15,-20,-11,false],
+vagaoDormitorio:["Vagão dormitório — cabines",["conductor","porter","bellboy","maid","suit"],0x6e2434,"cabin",-20,-15,-4,-11,false],
+vagaoRestaurante:["Vagão restaurante",["suit","waiter","chef","conductor","musician"],0x7a3b2e,"diningcar",-4,-15,12,-11,false],
+vagaoLounge:["Vagão lounge / bar",["suit","waiter","musician","conductor"],0x274156,"bar",12,-15,26,-11,false],
+cabineVip:["Cabine VIP do mensageiro",["conductor","diplomat","executive"],0x1f2a5a,"cabin",26,-15,42,-11,false],
+plataforma:["Plataforma 1 — comprida, sob marquise",["suit","porter","conductor","guard","bellboy","mechanic","waiter"],0x8a8d91,"platform",-46,-11,45,-5,true],
+trilhosNorte:["Leito de trilhos norte / desvio de manobra",["mechanic","guard","conductor"],0x4c4a45,"platform",-49,-21,46,-15,true],
+passagemNivel:["Passagem de nível oeste",["suit","porter","mechanic","guard","conductor"],0x6b6f66,"platform",-49,-15,-46,-5,true],
+saguao:["Saguão com painel de partidas",["suit","porter","guard","bellboy","waiter","conductor"],0xc9b48a,"reception",-34,-5,-6,11,false],
+cafeEstacao:["Café da estação",["suit","waiter","chef","guard"],0xa85f3d,"cafe",-6,-5,8,4,false],
+guardaVolumes:["Guarda-volumes",["porter","guard","conductor"],0x7d6a4f,"luggage",8,-5,18,4,false],
+seguranca:["Segurança / CCTV",["guard","manager"],0x334155,"security",18,-5,29,4,false],
+bilheteria:["Bilheteria",["suit","staff","guard","manager"],0xb7a77a,"reception",-34,11,-20,19,false],
+salaEspera:["Sala de espera",["suit","porter","bellboy","guard"],0x9aa78e,"waiting",-20,11,-8,19,false],
+bancaLoja:["Banca / loja de viagem",["suit","staff","guard"],0xc47f42,"shelf",-8,12,4,19,false],
+cozinhaCafe:["Cozinha do café",["chef","waiter","staff"],0xd8d3c3,"kitchen",-6,4,4,12,false],
+vestiario:["Vestiário da tripulação",["conductor","porter","waiter","mechanic","maid","bellboy"],0x7f8c8d,"locker",4,4,12,13,false],
+escritorioGerente:["Escritório do chefe de estação",["manager","guard","conductor"],0x5d4037,"office",12,4,20,13,false],
+controleSinalizacao:["Controle de sinalização",["staff","manager","guard","conductor"],0x263238,"server",20,4,29,13,false],
+pontoTaxi:["Ponto de táxi oeste",["suit","porter","guard","bellboy"],0x5f6b5a,"waiting",-44,-5,-34,19,true],
+pracaFrontal:["Praça frontal / forecourt",["suit","porter","guard","bellboy","waiter","conductor"],0xa8a29a,"reception",-38,19,29,29,true],
+patioServicoLeste:["Pátio de serviço leste — carrinhos e caixas",["porter","mechanic","guard","staff"],0x6e6259,"crates",29,-5,40,19,true],
+},
+doors:[[-34,-13,1,0,0],[-20,-13,1,0,0],[-4,-13,1,0,0],[12,-13,1,0,0],[26,-13,1,1,1],[-40,-11,0,1,0],[-27,-11,0,0,0],[-12,-11,0,0,0],[4,-11,0,0,0],[19,-11,0,0,0],[34,-11,0,1,1],[43.5,-11,0,1,0],[-46,-13,1,1,0],[-46,-8,1,0,0],[-47.5,-15,0,1,0],[-20,-5,0,0,0],[1,-5,0,0,0],[13,-5,0,1,0],[23,-5,0,1,0],[-39,-5,0,0,0],[34,-5,0,1,0],[-6,0,1,0,0],[8,0,1,0,0],[18,0,1,1,0],[-27,11,0,0,0],[-14,11,0,0,0],[-8,15,1,0,0],[0,4,0,0,0],[4,8,1,0,0],[12,8,1,1,0],[20,8,1,1,0],[8,13,0,1,0],[29,9,1,1,0],[-27,19,0,0,0],[-14,19,0,0,0],[-2,19,0,0,0],[-34,3,1,0,0],[-10,29,0,0,0],[40,8,1,1,0],[-44,7,1,0,0]],
+extZones:[{id:"taludeNorte",name:"Talude / cerca norte dos trilhos",x1:-49,z1:-25,x2:46,z2:-21},{id:"cabecaLeste",name:"Cabeça leste dos trilhos (fim do trem)",x1:42,z1:-15,x2:46,z2:-11},{id:"rampaLeste",name:"Rampa leste da plataforma",x1:45,z1:-11,x2:46,z2:-5},{id:"faixaLeste",name:"Faixa externa leste do pátio",x1:40,z1:-5,x2:46,z2:19},{id:"sudeste",name:"Calçada sudeste",x1:29,z1:19,x2:46,z2:29},{id:"becoSul",name:"Beco de serviço sul (atrás da cozinha/escritórios)",x1:4,z1:13,x2:29,z2:19},{id:"viaOeste",name:"Via de serviço oeste",x1:-49,z1:-5,x2:-44,z2:29},{id:"ruaSul",name:"Rua em frente à estação",x1:-49,z1:29,x2:46,z2:33}],
+cameras:[[-33,-4,2.356,"Saguão com painel de partidas"],[-38,-6,1.571,"Plataforma 1 — comprida, sob marquise"],[0,-6,1.571,"Plataforma 1 — comprida, sob marquise"],[38,-6,4.712,"Plataforma 1 — comprida, sob marquise"],[-24,20,3.142,"Praça frontal / forecourt"],[11,-14,4.712,"Vagão restaurante"],[17,-4,3.927,"Guarda-volumes"],[-33,12,2.356,"Bilheteria"]],
+containers:[[16,2,"armário — armário de malas"],[5,12,"armário — armário de tripulação"],[-18,-14,"armário — cabine vazia"],[38,16,"armário — pilha de caixas"]],
+uniforms:[[10,2,"porter","Vestir uniforme de carregador",0x6e4a26],[10,11,"conductor","Vestir uniforme de condutor",0x1d2f52],[-4,10,"waiter","Vestir uniforme de garçom",0xe8e4da],[31,16,"mechanic","Vestir macacão de mecânico",0x4a5a68]],
+safe:[19,12],terminal:[27,12],key:[10,-3],cardPickup:[21,5],cardRoom:"cabineVip",
+opps:[
+{type:"poison",x:6,z:-14,label:"Envenenar o café de Caio no vagão restaurante",target:"Mensageiro Caio Ferraz",r:2.2},
+{type:"drop",x:-20,z:2,label:"Soltar o painel de partidas suspenso do saguão",target:"Mensageiro Caio Ferraz",lever:[-30,9]},
+{type:"sabotage",x:-21,z:-14,label:"Sabotar a válvula de freio do vagão de bagagem",target:"Mensageiro Caio Ferraz",msg:"A válvula de freio estourou num jato de vapor no vagão de bagagem",radius:6.5},
+{type:"accident",x:30,z:-9.5,label:"Soltar o carrinho de bagagem carregado na rampa da plataforma",target:"Mensageiro Caio Ferraz",msg:"O carrinho de bagagem desceu a rampa e atingiu Caio na plataforma.",r:2.4},
+],
+distract:[-2,1.5,"Ligar o rádio do café da estação (distração)"],
+supplies:[-4,10.5],
+panel:[22,11],
+fenceColor:0x4b545f,
+ground:[[-49,-21,46,-15,0x3c3a36],[-49,29,46,33,0x34383e],[-38,19,29,29,0x8d939a]],
+},
  cast:()=>[
-  P('Mensageiro Caio Ferraz','target','suit',['C','S1','N3','CE','C'],'drink',{shirt:0x2c2118,prop:'wine',wait:8}),
+  P('Mensageiro Caio Ferraz','target','suit',[],'phone',{shirt:0x2c3038,prop:'phone',wait:6,
+    route:[[36,-13],[26,-13],[19,-13],[6,-13],[-4,-13],[-12,-13],[-20,-13],[-27,-13],[-27,-11],[-27,-8],[-20,-5],[-20,2],[-20,-5],[-20,-8],[0,-8],[19,-8],[30,-9.5],[34,-8],[34,-11],[36,-13]]}),
   P('Segurança do Mensageiro','guard','guard',[],'guard',{follow:'Mensageiro Caio Ferraz',off:[1.5,1.1],speed:1.7}),
-  ...guards(['Chefe da Estação Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa','Guarda Ramos'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW'],['SE','S2','F','SE']]),
-  P('Condutor-Chefe Otávio','conductor','conductor',['N1','CE','E','N1'],'work',{shirt:0x1d2f52,hat:'cap',enforcer:'conductor',prop:'clipboard'}),
-  P('Condutora Bia','conductor','conductor',['E','CE','N2','E'],'work',{shirt:0x1d2f52,hat:'cap',female:true}),
-  P('Carregador Jorge','porter','porter',['NW','C','CE','NW'],'work',{shirt:0x6e4a26,hat:'cap',prop:'suitcase'}),
-  P('Carregador Pedro','porter','porter',['S2','F','CW','S2'],'work',{shirt:0x6e4a26,hat:'cap',prop:'suitcase'}),
-  P('Bilheteira Lia','staff','manager',['W','F','W'],'work',{shirt:0x6e1423,female:true}),
-  P('Garçom Enzo','waiter','waiter',['S1','C','N2','S1'],'tray',{shirt:0xe8e4da,prop:'tray'}),
-  P('Garçonete Maira','waiter','waiter',['N2','CE','N2'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
-  P('Mecânico Rui','mechanic','mechanic',['NE','NW','NE'],'work',{shirt:0x4a5a68,hat:'cap'}),
-  P('Gerente Vasques','manager','manager',['SW','F','C','SW'],'work',{shirt:0x2c2118,enforcer:'manager'}),
-  ...guests(['Passageiro Almeida','Passageira Beatriz','Passageiro Sandro','Passageira Sofia','Passageiro Otto','Passageira Clara','Passageiro Reis','Passageira Aiko','Passageira Vera','Passageiro Prado','Passageira Nina','Passageiro Jorge','Passageira Helena','Passageiro Ramos','Passageira Lívia','Passageiro Bruno'],
-    ['C','CW','CE','S1','F','E'],'casual',['sit','drink','talk','phone','eat','sit'],[0x5a6b7a,0x8e6a4a,0x4a7a52,0x7a4a8e,0xb8433a,0x2e5a7a])
+  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira'],[
+    {route:[[-40,-8],[0,-8],[0,-6],[-40,-6]]},
+    {route:[[10,-8],[40,-8],[40,-6],[10,-6]]},
+    {route:[[-30,8],[-10,8],[-14,11],[-14,19],[-14,24],[-28,24],[-27,19],[-27,11]]},
+    {route:[[-16,-13],[22,-13]]},
+    {route:[[23,0],[23,-5],[34,-5],[34,-8],[34,0],[34,16],[29,9],[24,10],[20,8],[12,8],[12,4],[18,0]]}]),
+  P('Chefe de Estação Marta','staff','manager',['escritorioGerente','saguao','plataforma','controleSinalizacao'],'work',{shirt:0x4a1f2e,female:true,enforcer:'manager',prop:'clipboard'}),
+  P('Condutor-Chefe Ramos','staff','conductor',['vestiario','plataforma','vagaoDormitorio','vagaoRestaurante','vagaoLounge'],'work',{shirt:0x1d2f52,hat:'cap',enforcer:'conductor'}),
+  P('Condutora Lívia','staff','conductor',['vagaoLounge','vagaoRestaurante','plataforma','vestiario'],'work',{shirt:0x1d2f52,hat:'cap',female:true}),
+  P('Carregador Tiago','staff','porter',['guardaVolumes','plataforma','vagaoBagagem','pontoTaxi'],'work',{shirt:0x6e4a26,hat:'cap'}),
+  P('Carregador Hugo','staff','porter',['pontoTaxi','pracaFrontal','plataforma','guardaVolumes'],'work',{shirt:0x6e4a26,hat:'cap'}),
+  P('Garçom do Trem Enzo','staff','waiter',['vagaoRestaurante','vagaoLounge','vagaoRestaurante'],'tray',{shirt:0xe8e4da,prop:'tray'}),
+  P('Garçonete do Café Maira','staff','waiter',['cafeEstacao','cozinhaCafe','saguao','cafeEstacao'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
+  P('Chef do Trem Rita','staff','chef',['vagaoRestaurante','plataforma','cozinhaCafe','cafeEstacao'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
+  P('Músico do Lounge Leo','staff','musician',['vagaoLounge','vagaoRestaurante','vagaoLounge'],'work',{shirt:0x14161c}),
+  P('Mecânico Rui','staff','mechanic',['patioServicoLeste','plataforma','passagemNivel','locomotiva'],'work',{shirt:0x4a5a68,hat:'cap'}),
+  P('Mecânica Nina','staff','mechanic',['locomotiva','trilhosNorte','passagemNivel','patioServicoLeste'],'work',{shirt:0x4a5a68,hat:'cap',female:true}),
+  P('Bilheteira Paula','staff','staff',['bilheteria','salaEspera','saguao','bilheteria'],'work',{shirt:0x5a6b7a,female:true}),
+  P('Atendente da Banca Lúcia','staff','staff',['bancaLoja','salaEspera','bancaLoja'],'work',{shirt:0xc47f42,female:true}),
+  P('Camareira do Dormitório Dora','staff','maid',['vagaoDormitorio','vestiario','vagaoDormitorio'],'clean',{shirt:0x707a84,female:true}),
+  ...guests(['Passageira Beatriz','Passageiro Sandro','Passageira Clara','Passageiro Otto Reis','Passageira Vera','Passageiro Prado','Passageira Nina','Passageiro Jorge','Passageira Aiko','Passageiro Reis','Passageira Helena','Passageiro Almeida','Passageira Sofia','Passageiro Ramos'],
+    ['pracaFrontal','bilheteria','saguao','salaEspera','cafeEstacao','plataforma'],'travel',['talk','phone','eat','drink','talk','phone'],
+    [0x33415c,0x7a2432,0x4a7a52,0x8a6a4a,0x2e5a7a,0x5c2440])
  ],
- brief:{body:'<p>Meia-noite na Estação Central. O trem de luxo espera na plataforma e <strong>Caio Ferraz</strong>, mensageiro do Diretório, embarca com a lista completa de agentes — a mesma que Halden tentou vender. Se o trem partir, a lista some do país.</p><p>Você entra pelo saguão como passageiro. Condutores cruzam vagões e plataforma; carregadores somem no depósito de bagagens; garçons servem o café e o vagão restaurante. A cabine VIP pede o passe do condutor-chefe.</p><p>Quando Caio cair, o carro de fuga espera no pátio oeste, fora da estação. Não perca o trem — ele não é para você.</p>',
-  objectives:['Eliminar o Mensageiro Caio Ferraz antes do embarque.','(Opcional) Pegar a lista completa no cofre da bilheteria.','(Oportunidade) Bebida no café, vapor da locomotiva ou isolamento na cabine VIP.','Fugir pelo carro no pátio oeste.'],
-  targetDesc:'Mensageiro do Diretório com a lista de agentes. Saguão, café, cabine VIP e plataforma, sempre com um segurança.',
-  intel:['34 pessoas: passageiros com malas, condutores, carregadores e segurança da estação.','Cabine VIP pede passe. Locomotiva e bagagens: só equipe.','Uniformes: condutor, carregador, garçom e segurança.','Câmeras no saguão, plataforma, bilheteria, bagagens e segurança.']}},
+ brief:{body:'<p>Você chega pela praça frontal da <strong>Estação Central</strong>. À esquerda, ponto de táxi; no saguão, o painel de partidas; bilheteria, sala de espera, banca e café voltados à praça. A plataforma comprida corre de oeste a leste — e nela, parado, um trem de luxo de seis vagões em sequência: locomotiva, bagagem e correio, dormitório, restaurante, lounge e a cabine VIP com cartão na ponta leste.</p><p><strong>Caio Ferraz</strong>, o mensageiro, atravessa o trem inteiro, desce à plataforma, encontra um contato sob o painel do saguão e volta a pé até a VIP. O cartão reserva fica no controle de sinalização trancado; a chave-mestra, no guarda-volumes. Condutores e carregadores cruzam trem e plataforma sem serem questionados.</p><p>Quando ele cair, a escada da passarela na ponta leste da plataforma é a sua saída. Não perca o trem — ele nem vai partir.</p>',
+  objectives:['Eliminar o Mensageiro Caio Ferraz.','(Opcional) Pegar o malote reserva no cofre do escritório do chefe de estação.','(Oportunidade) Café no vagão restaurante, painel do saguão, válvula de freio ou carrinho na plataforma.','Fugir pela escada da passarela na ponta leste da plataforma.'],
+  targetDesc:'Mensageiro: cabine VIP, lounge, restaurante, dormitório, bagagem, plataforma e saguão — ele cruza a estação inteira a cada ciclo.',
+  intel:['35 pessoas: passageiros com malas, condutores, carregadores, garçons, mecânicos e 6 seguranças.','Cabine VIP pede cartão (controle de sinalização trancado — chave no guarda-volumes).','Uniformes: carregador, condutor, garçom e mecânico.','Passagem de nível a oeste e pátio de serviço a leste são rotas de flanco da plataforma.']}},
 7:{title:'HARVEST',loc:'Vinícola Vale Sereno',dif:'Difícil',roof:0x6e3a2e,wall:0xe6d9bd,ground:0x527a42,
- desc:'A safra deste ano esconde dinheiro sujo em cada barril. O dono brinda à própria queda.',
- targets:['Augusto Vale'],exitName:'Caminhão da colheita (portão sul)',extract:{x:10.4,z:19.5,r:2.8,label:'Saindo no caminhão da colheita…'},
- targetWhere:'degustação, adega, produção e varanda',optional:'livro-caixa no cofre do escritório da fazenda',
- rooms:{NW:['Adega oeste',['farmer','sommelier','guard','manager'],0x6a4a3a,'barrels'],N1:['Adega central',['farmer','sommelier','guard'],0x6a4a3a,'barrels'],
-  N2:['Sala de barris nobres',['sommelier','guard','manager'],0x5a3a2e,'barrels'],N3:['Produção',['farmer','guard','scientist'],0x8a8f7a,'production'],
-  NE:['Depósito de garrafas',['farmer','guard','staff'],0x7a6a52,'crates'],W:['Celeiro',['farmer','guard','mechanic'],0x9a6a4a,'crates'],
-  CW:['Pátio interno',['suit','farmer','sommelier','guard','manager'],0xb0a184,'tables'],C:['Salão de degustação',['suit','sommelier','waiter','guard','manager'],0xa87a5a,'tasting'],
-  CE:['Varanda da fazenda',['suit','sommelier','guard','manager'],0xb9a888,'sofa'],E:['Casa principal',['suit','maid','guard','manager'],0xe0d4b8,'sofa'],
-  SW:['Escritório da fazenda',['manager','guard','farmer'],0xa89878,'office'],S1:['Cozinha da fazenda',['chef','waiter','farmer','guard'],0xd9d4c8,'cafe'],
-  F:['Entrada da vinícola',['suit','farmer','sommelier','guard','manager','waiter'],0xc9bfa8,'tables'],S2:['Loja da vinícola',['suit','staff','guard'],0xb0a184,'shelf'],
-  SE:['Segurança da fazenda',['guard'],0x77808a,'security']},
- cardRoom:'N2',locked:['-12,4'],safeRoom:'SW',terminalRoom:'SE',keyRoom:'W',cardPickupRoom:'SW',
- uniforms:[['W','farmer','Vestir roupa de trabalhador da vinícola (celeiro)',0x5a6b35],['C','sommelier','Vestir uniforme de sommelier (degustação)',0x3a1420],
-  ['S1','chef','Vestir uniforme de chef (cozinha)',0xf2f0ea],['SE','guard','Vestir uniforme de segurança',0x1d2f52]],
- poison:{room:'C',target:'Augusto Vale',label:'Envenenar a taça de prova de Augusto (degustação)'},
- gas:{room:'N3',label:'Abrir a válvula do tanque de fermentação',msg:'O tanque de fermentação explodiu'},
- chand:{room:'C',label:'Soltar o lustre de barril do salão de degustação'},
+ desc:'Uma propriedade espalhada, não um prédio só: casa principal isolada a noroeste, espinha de produção oeste→leste (degustação, fermentação com tanques de inox, adega de barris, cave privada com cartão, doca de carga), celeiro a sudoeste e vinhedos em fileiras ao norte e na encosta sul.',
+ targets:['Augusto Vale'],exitName:'portão leste da via de entrada',
+ targetWhere:'Augusto sai da casa, prova na degustação, inspeciona fermentação, adega, cave e doca, e volta pelo vinhedo sul, pátio e terraço',optional:'garrafa histórica no cofre da administração',
+ layout:{bounds:{x1:-44,z1:-32,x2:48,z2:36},spawn:[-36,2],spawnYaw:-1.57,
+extract:{x:43,z:2,r:3,label:"Portão leste da via de entrada"},
+rooms:{
+casaSala:["Casa principal — sala com lareira",["suit","maid","manager","executive"],0x8d6e63,"fireplace",-40,-26,-29,-15,false],
+casaCozinha:["Casa principal — cozinha",["chef","maid","suit","manager"],0xd7ccc8,"kitchen",-29,-26,-21,-18,false],
+casaEscritorio:["Casa principal — escritório da família",["manager","executive","sommelier"],0x5d4037,"office",-29,-18,-21,-11,false],
+vinhedoNorte:["Vinhedo norte — fileiras em espaldeira",["farmer","sommelier","guard","manager","suit"],0x4e7a3a,"production",-18,-29,32,-14,true],
+degustacao:["Sala de degustação",["suit","sommelier","waiter","manager"],0x7b2d43,"tasting",-28,-5,-12,6,false],
+loja:["Loja da vinícola",["suit","staff","sommelier","manager"],0xa9744f,"shelf",-28,6,-19,14,false],
+admin:["Administração",["manager","staff","sommelier","guard"],0x8a7f70,"office",-19,6,-12,14,false],
+fermentacao:["Galpão de fermentação — tanques de inox",["farmer","staff","sommelier","manager","mechanic"],0x9db4b5,"production",-12,-8,6,9,false],
+adegaBarris:["Adega de barris — fileiras de carvalho",["sommelier","farmer","staff","manager","guard"],0x6d4c41,"barrels",6,-8,24,6,false],
+engarrafamento:["Engarrafamento e rotulagem",["staff","farmer","manager","mechanic"],0x7f9c96,"production",6,6,16,14,false],
+laboratorio:["Laboratório enológico",["scientist","sommelier","manager","staff"],0xcfd8dc,"lab",16,6,24,14,false],
+cavePrivada:["Cave privada de Augusto Vale",["sommelier","manager","executive"],0x3e2723,"vault",24,-12,33,-3,false],
+docaCarga:["Doca de carga leste",["farmer","staff","porter","guard","mechanic"],0x8d8577,"crates",24,-3,35,10,true],
+tanoaria:["Tanoaria / manutenção de barris",["farmer","mechanic","staff","sommelier"],0x795548,"production",24,10,33,18,false],
+vestiario:["Vestiário dos trabalhadores",["farmer","staff","sommelier","waiter","mechanic"],0x90a4ae,"locker",-8,9,1,16,false],
+terraco:["Terraço / pérgola de degustação",["suit","waiter","sommelier","manager"],0xc19a6b,"cafe",-24,14,-10,22,true],
+patio:["Pátio central de cascalho",["suit","farmer","staff","sommelier","waiter","guard","porter"],0xb8a88f,"reception",-10,16,16,27,true],
+vinhedoSul:["Vinhedo sul — encosta em fileiras",["farmer","sommelier","guard","manager"],0x558b2f,"production",16,18,42,33,true],
+celeiro:["Celeiro — tratores e implementos",["farmer","mechanic","guard","staff"],0x8e3b2f,"crates",-38,23,-16,32,false],
+viaLeste:["Via de entrada leste / portão",["suit","farmer","guard","porter","manager","sommelier"],0x9e968a,"reception",35,-14,45,16,true],
+},
+doors:[[-29,-21,1,0,0],[-25,-18,0,0,0],[-25,-11,0,1,0],[10,-14,0,0,0],[-12,0,1,0,0],[-23,6,0,0,0],[-19,10,1,0,0],[-12,7.5,1,1,0],[-15,14,0,0,0],[-28,0,1,0,0],[-4,-8,0,1,0],[-4,9,0,1,0],[-3,16,0,0,0],[6,0,1,0,0],[6,7.5,1,0,0],[11,6,0,0,0],[20,6,0,0,0],[16,10,1,0,0],[24,-5.5,1,1,1],[28,-12,0,1,0],[24,2,1,0,0],[24,12,1,0,0],[11,14,0,1,0],[8,16,0,0,0],[-10,19,1,0,0],[35,4,1,1,0],[28,10,0,0,0],[28,18,0,0,0],[16,22,1,0,0],[-18,22,0,0,0],[-27,23,0,0,0],[-16,28,1,0,0],[45,2,1,0,0],[-34,-15,0,0,0]],
+extZones:[{id:"estacionamentoOeste",name:"Estacionamento de visitantes (spawn)",x1:-44,z1:-8,x2:-28,z2:14},{id:"caminhoCasa",name:"Caminho da casa principal à degustação",x1:-40,z1:-15,x2:-18,z2:-5},{id:"estradaServicoNorte",name:"Estrada de serviço entre vinhedo norte e galpões",x1:-18,z1:-14,x2:24,z2:-8},{id:"norteCave",name:"Faixa norte da cave privada",x1:24,z1:-14,x2:33,z2:-12},{id:"faixaLesteNorte",name:"Faixa de serviço entre cave e via leste",x1:33,z1:-14,x2:35,z2:-3},{id:"faixaLesteSul",name:"Faixa de serviço entre tanoaria e via leste",x1:33,z1:10,x2:35,z2:18},{id:"patioServicoSulA",name:"Faixa de serviço sul do engarrafamento",x1:1,z1:14,x2:16,z2:16},{id:"patioServicoSulB",name:"Faixa de serviço sul do laboratório",x1:16,z1:14,x2:24,z2:18},{id:"caminhoCeleiroOeste",name:"Caminho oeste ao celeiro",x1:-38,z1:14,x2:-24,z2:23},{id:"faixaSulTerraco",name:"Faixa sul do terraço",x1:-24,z1:22,x2:-10,z2:23},{id:"caminhoLesteCeleiro",name:"Caminho leste do celeiro ao pátio",x1:-16,z1:23,x2:-10,z2:32},{id:"ruaSul",name:"Estrada rural sul",x1:-44,z1:33,x2:48,z2:36},{id:"exteriorPortaoLeste",name:"Exterior do portão leste",x1:45,z1:-14,x2:48,z2:16}],
+cameras:[[-27,-4,2.356,"Sala de degustação"],[5,-7,3.927,"Galpão de fermentação — tanques de inox"],[23,-7,3.927,"Adega de barris — fileiras de carvalho"],[34,-2,3.927,"Doca de carga leste"],[15,17,3.927,"Pátio central de cascalho"],[-23,15,2.356,"Terraço / pérgola de degustação"],[44,-13,3.142,"Via de entrada leste / portão"]],
+containers:[[-7,15,"armário — armário de trabalhador"],[8,5,"armário — barril vazio oco"],[-36,30,"armário — caixas de colheita"],[-28,-17,"armário — armário da família"]],
+uniforms:[[-26,5,"sommelier","Vestir uniforme de sommelier",0x3a1420],[0,15,"farmer","Vestir roupa de trabalhador da vinícola",0x5a6b35],[-27,13,"waiter","Vestir uniforme de garçom",0xe8e4da],[32,17,"mechanic","Vestir macacão de mecânico",0x4a5a68]],
+safe:[-18,13],terminal:[23,13],key:[-22,-12],cardPickup:[-13,-4],cardRoom:"cavePrivada",
+opps:[
+{type:"poison",x:-19.35,z:-2.2,label:"Envenenar a garrafa reservada da prova vertical de Augusto",target:"Augusto Vale"},
+{type:"sabotage",x:0,z:-4,label:"Sabotar a válvula de CO2 do tanque de fermentação",target:"Augusto Vale",msg:"O tanque de fermentação estourou e inundou o galpão de CO2 e mosto",radius:5.5},
+{type:"drop",x:15,z:0,label:"Soltar o barril suspenso na talha sobre o corredor da adega",target:"Augusto Vale",lever:[20,4]},
+{type:"accident",x:30,z:2.8,label:"Soltar a pilha de caixas e o barril na rampa da doca",target:"Augusto Vale",msg:"A pilha da doca desabou sobre Augusto. Pareceu acidente de carga."},
+],
+distract:[-16,19,"Ligar o som do terraço de degustação (distração)"],
+supplies:[-27,12],
+panel:[22,12],
+fenceColor:0x6e5a44,
+ground:[[-44,-8,-28,14,0x8d939a],[-44,33,48,36,0x6a6258]],
+},
  cast:()=>[
-  P('Augusto Vale','target','suit',['C','N1','CE','N3','C'],'drink',{shirt:0x3a2c14,prop:'wine',wait:8}),
+  P('Augusto Vale','target','executive',[],'drink',{shirt:0x3a2c14,prop:'wine',wait:6,
+    route:[[-25,-14],[-25,-11],[-29,-8],[-32,0],[-28,0],[-20,0],[-12,0],[-4,0],[6,0],[15,0],[24,-5.5],[28,-7],[24,-5.5],[15,2],[24,2],[30,4],[28,10],[28,14],[28,18],[24,22],[16,22],[3,21],[-10,19],[-17,18],[-15,14],[-19,10],[-23,6],[-20,0],[-28,0],[-32,0],[-29,-8],[-25,-11]]}),
   P('Segurança de Augusto','guard','guard',[],'guard',{follow:'Augusto Vale',off:[1.5,1.1],speed:1.7}),
-  ...guards(['Capataz Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW']]),
-  P('Sommelier-Chefe Dario','sommelier','sommelier',['C','N2','CE','C'],'work',{shirt:0x3a1420,enforcer:'sommelier',prop:'bottle'}),
-  P('Sommelier Lívia','sommelier','sommelier',['C','CE','C'],'tray',{shirt:0x3a1420,female:true,prop:'tray'}),
-  P('Enóloga Nina','scientist','scientist',['N3','N1','N3'],'work',{shirt:0xdfe6ea,female:true,prop:'clipboard'}),
-  P('Trabalhador Jorge','farmer','farmer',['W','CW','NW','W'],'work',{shirt:0x5a6b35,hat:'cap'}),
-  P('Trabalhadora Rosa','farmer','farmer',['NE','N3','CW','NE'],'work',{shirt:0x7a8a4a,hat:'cap',female:true}),
-  P('Trabalhador Pedro','farmer','farmer',['NW','W','CW','NW'],'work',{shirt:0x5a6b35,hat:'cap',prop:'bottle'}),
-  P('Chef da Fazenda Rita','chef','chef',['S1','C','S1'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
-  P('Governanta Dora','maid','maid',['E','CE','E'],'clean',{shirt:0x707a84,female:true}),
-  P('Gerente Vasques','manager','manager',['SW','F','C','SW'],'work',{shirt:0x2c2118,enforcer:'manager'}),
-  ...guests(['Comprador Almeida','Compradora Beatriz','Comprador Sandro','Compradora Sofia','Comprador Otto','Compradora Clara','Comprador Reis','Compradora Aiko','Crítica Vera','Comprador Prado','Compradora Nina','Comprador Jorge','Compradora Helena','Comprador Ramos'],
-    ['C','CE','CW','F','S2'],'casual',['drink','eat','talk','phone','drink','talk'],[0x8e6a4a,0x5a6b35,0xb8433a,0x2e5a7a,0xd9a441,0x7a4a8e])
+  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira'],[
+    {route:[[-20,18],[10,20],[10,25],[-5,25],[-10,19]]},
+    {route:[[10,3],[24,2],[30,0],[30,8],[24,2],[15,3]]},
+    {route:[[-10,-21],[25,-21],[35,-14],[40,-10],[40,10],[35,4],[28,2]]},
+    {route:[[-27,27],[-16,28],[-10,25],[0,24],[16,22],[28,25],[28,20],[16,22],[0,24]]},
+    {route:[[-34,-20],[-29,-21],[-25,-18],[-25,-14],[-29,-8],[-32,0],[-28,0],[-20,0],[-23,6],[-25,10],[-23,6],[-20,0],[-28,0],[-32,0],[-29,-8],[-25,-11],[-25,-18],[-29,-21]]}]),
+  P('Enóloga-Chefe Helena','staff','scientist',['laboratorio','fermentacao','adegaBarris','laboratorio'],'work',{shirt:0xdfe6ea,female:true,prop:'clipboard',enforcer:'scientist'}),
+  P('Sommelier Hugo','staff','sommelier',['degustacao','adegaBarris','cavePrivada','terraco'],'work',{shirt:0x3a1420,prop:'wine',enforcer:'sommelier'}),
+  P('Sommelier Lia','staff','sommelier',['terraco','degustacao','loja','terraco'],'work',{shirt:0x3a1420,female:true,prop:'wine'}),
+  P('Gerente da Vinícola Marta','staff','manager',['admin','degustacao','patio','casaEscritorio'],'work',{shirt:0x4a1f2e,female:true,enforcer:'manager'}),
+  P('Trabalhador da Colheita Tiago','staff','farmer',['vinhedoNorte','fermentacao','docaCarga','vinhedoSul'],'work',{shirt:0x5a6b35,hat:'cap'}),
+  P('Trabalhadora da Colheita Bia','staff','farmer',['vinhedoSul','adegaBarris','celeiro','vinhedoNorte'],'work',{shirt:0x5a6b35,hat:'cap',female:true}),
+  P('Trabalhador Rui','staff','farmer',['celeiro','patio','docaCarga','celeiro'],'work',{shirt:0x6b5a35,hat:'cap'}),
+  P('Trabalhadora Nina','staff','farmer',['fermentacao','engarrafamento','vestiario','fermentacao'],'work',{shirt:0x5a6b35,hat:'cap',female:true}),
+  P('Tanoeiro Marco','staff','mechanic',['tanoaria','docaCarga','adegaBarris','tanoaria'],'work',{shirt:0x4a5a68,hat:'cap'}),
+  P('Mecânica Paula','staff','mechanic',['celeiro','tanoaria','docaCarga','celeiro'],'work',{shirt:0x4a5a68,hat:'cap',female:true}),
+  P('Garçom do Terraço Enzo','staff','waiter',['terraco','degustacao','patio','terraco'],'tray',{shirt:0xe8e4da,prop:'tray'}),
+  P('Garçonete Maira','staff','waiter',['degustacao','loja','terraco','degustacao'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
+  P('Atendente da Loja Lúcia','staff','staff',['loja','admin','loja'],'work',{shirt:0xa9744f,female:true}),
+  P('Governanta da Casa Dora','staff','maid',['casaSala','casaCozinha','casaEscritorio','casaSala'],'clean',{shirt:0x707a84,female:true}),
+  ...guests(['Visitante Beatriz','Visitante Sandro','Visitante Clara','Visitante Otto Reis','Visitante Vera','Visitante Prado','Visitante Nina','Visitante Jorge','Visitante Aiko','Visitante Reis','Visitante Helena','Visitante Almeida','Visitante Sofia','Visitante Ramos'],
+    ['degustacao','loja','terraco','patio'],'summer',['drink','talk','eat','phone','drink','talk'],
+    [0xe8e2d4,0x7b2d43,0x4a7a52,0xd9a441,0x2e5a7a,0x8b5cf6])
  ],
- brief:{body:'<p>Colheita no Vale Sereno. <strong>Augusto Vale</strong> brinda com compradores no salão de degustação enquanto, na adega, barris nobres escondem dinheiro do Diretório em fundos falsos. Ele confere os barris sozinho a cada volta.</p><p>Você entra pela estrada da fazenda como comprador. Trabalhadores cruzam celeiro, adega e produção; sommeliers servem a degustação; a casa principal é da família. A sala de barris nobres pede a chave do capataz.</p><p>Quando Augusto cair, o caminhão da colheita sai pelo portão sul sem revista. Entre nele.</p>',
-  objectives:['Eliminar Augusto Vale.','(Opcional) Pegar o livro-caixa no cofre do escritório.','(Oportunidade) Taça de prova, tanque de fermentação ou isolamento na adega.','Fugir pelo caminhão da colheita (portão sul).'],
-  targetDesc:'Dono da vinícola e lavador do Diretório. Degustação, adega, produção e varanda, com segurança particular.',
-  intel:['31 pessoas: compradores, trabalhadores do campo, sommeliers e segurança.','Adega e produção: só trabalhadores e sommeliers. Barris nobres pedem chave.','Uniformes: trabalhador, sommelier, chef e segurança.','Vinhedos ao sul escondem quem se agacha entre as fileiras.']}},
+ brief:{body:'<p>Você estaciona a oeste da <strong>Vinícola Vale Sereno</strong> e entra direto na sala de degustação. A propriedade é espalhada: casa principal isolada a noroeste, celeiro com tratores a sudoeste, vinhedos em fileiras ao norte e na encosta sul — e uma espinha de produção comprida: degustação, galpão de fermentação com tanques de inox, adega de barris de carvalho, cave privada com cartão e doca de carga a leste.</p><p><strong>Augusto Vale</strong> sai da casa, faz a prova vertical na degustação, inspeciona fermentação, adega, cave e doca, e volta pelo vinhedo sul, pátio e terraço. O cartão da cave fica com o sommelier-chefe na degustação; a chave-mestra, no escritório da casa. Trabalhadores da colheita cruzam tudo; sommeliers entram na cave.</p><p>Quando ele cair, o portão leste da via de entrada é a saída. A colheita continua sem ele.</p>',
+  objectives:['Eliminar Augusto Vale.','(Opcional) Pegar a garrafa histórica no cofre da administração.','(Oportunidade) Garrafa da prova, válvula de CO2, barril na talha ou pilha da doca.','Fugir pelo portão leste da via de entrada.'],
+  targetDesc:'Dono da vinícola: casa, degustação, fermentação, adega, cave, doca, vinhedo sul, pátio e terraço.',
+  intel:['35 pessoas: visitantes da degustação, sommeliers, trabalhadores da colheita, enólogos e 6 seguranças.','Cave privada pede cartão (sommelier-chefe, na degustação).','Uniformes: sommelier, trabalhador, garçom e mecânico.','Vinhedos em fileiras dão cobertura; a estrada de serviço norte contorna os galpões.']}},
 8:{title:'HIGH TIDE',loc:'Iate Aurora do Sul',dif:'Difícil',roof:0xe8eef4,wall:0xf2f4f6,ground:0x1f6f9a,
- desc:'Dois sócios, um iate e o mar aberto. Quem cair daqui não volta para contar.',
- targets:['Sócia Marina Duarte','Sócio Rafael Costa'],exitName:'Bote salva-vidas (popa norte)',extract:{x:22.4,z:-22.2,r:2.7,label:'Descendo no bote salva-vidas…'},
- targetWhere:'Marina no convés/cabine; Rafael na ponte, restaurante e popa',optional:'contratos no cofre da cabine principal',
- rooms:{NW:['Cabines da tripulação',['sailor','guard','maid'],0xd8e4ea,'beds'],N1:['Cozinha do iate',['chef','waiter','sailor','guard'],0xd9d4c8,'cafe'],
-  N2:['Salão principal',['suit','waiter','sailor','guard','manager'],0xe8e2d4,'sofa'],N3:['Cabine principal',['suit','maid','guard','manager'],0xe4d4dc,'beds'],
-  NE:['Ponte de comando',['sailor','guard','manager'],0x8aa4b4,'security'],W:['Convés oeste',['suit','sailor','lifeguard','guard','waiter'],0xc9bfa8,'deck'],
-  CW:['Bar do convés',['suit','waiter','sailor','guard'],0xb0a184,'bar'],C:['Piscina do convés',['suit','lifeguard','sailor','waiter','guard'],0x7fc4d8,'pool'],
-  CE:['Convés leste',['suit','sailor','lifeguard','guard','waiter'],0xc9bfa8,'deck'],E:['Restaurante do iate',['suit','waiter','chef','guard'],0xe8e0cc,'cafe'],
-  SW:['Casa de máquinas',['sailor','mechanic','guard'],0x8a929a,'production'],S1:['Spa do iate',['suit','lifeguard','maid','guard'],0xd8ecec,'spa'],
-  F:['Passarela de embarque',['suit','sailor','guard','manager','waiter'],0xc9bfa8,'tables'],S2:['Loja de bordo',['suit','staff','guard'],0xb0a184,'shelf'],
-  SE:['Segurança de bordo',['guard'],0x77808a,'security']},
- cardRoom:'NE',locked:['26,4'],safeRoom:'N3',terminalRoom:'SE',keyRoom:'SW',cardPickupRoom:'N2',
- uniforms:[['NW','sailor','Vestir uniforme da tripulação (cabines)',0xe8eef4],['C','lifeguard','Vestir uniforme de salva-vidas (piscina)',0xc93d2e],
-  ['N1','chef','Vestir uniforme de chef (cozinha)',0xf2f0ea],['SE','guard','Vestir uniforme de segurança',0x1d2f52]],
- poison:{room:'CW',target:'Sócia Marina Duarte',label:'Envenenar o champanhe de Marina (bar do convés)'},
- gas:{room:'SW',label:'Abrir a válvula de combustível (casa de máquinas)',msg:'A casa de máquinas explodiu'},
- chand:{room:'N2',label:'Soltar o lustre do salão principal'},
- pool:{x1:-5,z1:-6,x2:5,z2:2},
+ desc:'Um casco de 56 metros afunilando até a proa: piscina deslocada a bombordo, bar molhado, cabines em sequência e a casa de máquinas na popa. Dois sócios, mar aberto, nenhuma testemunha em terra.',
+ targets:['Marina Duarte','Rafael Costa'],exitName:'bote de fuga na popa',
+ targetWhere:'Marina nada na piscina, bebe no bar molhado e cruza salão/restaurante; Rafael inspeciona a proa, a ponte, o lounge VIP e a casa de máquinas',optional:'contratos no cofre da cabine master',
+ layout:{bounds:{x1:-30,z1:-14,x2:30,z2:14},spawn:[19.8,0],spawnYaw:-1.57,
+extract:{x:-26,z:0,r:2.5,label:"Bote de fuga na popa"},
+poolRect:{x1:-1,z1:-6.5,x2:4.5,z2:0},
+rooms:{
+stern_deck:["Convés de popa / bote",["suit","sailor","guard","waiter"],0x8a6f4d,"deck",-28,-4.5,-23,4.5,true],
+engine_room:["Casa de máquinas",["mechanic","guard","staff"],0x5b6068,"crates",-23,-7,-17,0,false],
+crew_cabin_a:["Cabine da tripulação A",["sailor","maid","staff"],0x7d8aa0,"beds",-23,0,-20,7,false],
+crew_cabin_b:["Cabine da tripulação B",["sailor","maid","staff"],0x74839c,"beds",-20,0,-17,7,false],
+galley:["Cozinha de bordo",["chef","waiter","staff"],0xc9c2b4,"kitchen",-17,-8.5,-11,-2,false],
+laundry_locker:["Lavanderia e vestiário",["maid","sailor","staff"],0xa8b8b0,"locker",-17,-2,-11,2,false],
+guest_cabin_1:["Cabine de hóspedes 1",["suit","maid","executive"],0xb08d6a,"beds",-17,2,-11,8.5,false],
+restaurant:["Restaurante panorâmico",["suit","waiter","sommelier","executive"],0xd6c7a8,"cafe",-11,-9,-3,-0.5,false],
+salon:["Salão principal",["suit","waiter","musician","executive"],0x9c7b5a,"sofa",-11,-0.5,-3,9,false],
+pool_deck:["Convés da piscina",["suit","lifeguard","waiter","sailor"],0xcbb98f,"pool",-3,-9,6,2.5,true],
+wet_bar:["Bar molhado e espreguiçadeiras",["suit","waiter","sommelier","lifeguard"],0xb59a6e,"bar",-3,2.5,6,9,true],
+master_cabin:["Cabine master",["suit","maid","executive"],0x8f6f52,"beds",6,-8,13,-2.5,false],
+spa_sauna:["Sauna e spa",["suit","maid","staff"],0x7fa3a1,"spa",6,-2.5,10,2,false],
+gym:["Academia de bordo",["suit","instructor","staff"],0x6e7f8c,"spa",10,-2.5,13,2,false],
+guest_cabin_2:["Cabine de hóspedes 2",["suit","maid","executive"],0xa98363,"beds",6,2,13,8,false],
+bridge:["Ponte de comando",["sailor","guard","manager"],0x46586a,"security",13,-6.5,19,-0.5,false],
+vip_lounge:["Lounge VIP da proa",["suit","waiter","executive","manager"],0x7a5c48,"sofa",13,-0.5,19,6.5,false],
+foredeck:["Convés de proa / heliponto",["suit","sailor","guard"],0x96805f,"deck",19,-4,24.5,4,true],
+bow_tip:["Ponta da proa",["sailor","guard","suit"],0x857252,"deck",24.5,-1.5,28,1.5,true],
+},
+doors:[[-23,-2.5,1,0,0],[-23,2.5,1,0,0],[-21.5,0,0,0,0],[-20,3.5,1,0,0],[-17,-4.5,1,0,0],[-17,4.5,1,0,0],[-14,2,0,0,0],[-14,-2,0,0,0],[-11,-5,1,0,0],[-11,0.75,1,0,0],[-11,5.5,1,1,0],[-7,-0.5,0,0,0],[-3,-5,1,0,0],[-3,5.5,1,0,0],[-3,1,1,0,0],[1.5,2.5,0,0,0],[6,-5,1,0,0],[6,0,1,0,0],[6,5,1,0,0],[10,0,1,0,0],[8,2,0,0,0],[11.5,2,0,0,0],[13,-4.5,1,1,1],[13,0.75,1,0,0],[13,4.5,1,0,0],[16,-0.5,0,1,1],[19,-2.25,1,0,0],[19,1.75,1,0,0],[24.5,0,1,0,0]],
+extZones:[{id:"sea_north",name:"Mar aberto (bordo norte)",x1:-30,z1:-14,x2:30,z2:-9.5},{id:"sea_south",name:"Mar aberto (bordo sul)",x1:-30,z1:9.5,x2:30,z2:14},{id:"sea_stern",name:"Esteira da popa",x1:-30,z1:-4.5,x2:-28,z2:4.5}],
+cameras:[[-22.6,-6.6,0.785,"Casa de máquinas"],[-10.6,-8.6,2.094,"Restaurante panorâmico"],[-2.6,-8.6,1.571,"Convés da piscina"],[5.6,8.6,4.712,"Bar molhado e espreguiçadeiras"],[12.6,-7.6,3.142,"Cabine master"],[18.6,-6.1,3.142,"Ponte de comando"],[18.6,6.1,4.712,"Lounge VIP da proa"]],
+containers:[[-22,-6,"armário — armário de ferramentas"],[-16,1,"armário — cesto de roupa de cama"],[-10,8,"armário — divã com compartimento"],[12,7,"armário — guarda-roupa"]],
+uniforms:[[-22,6,"sailor","Vestir uniforme de tripulação",0x2e5a7a],[-16,-7.5,"chef","Vestir uniforme de chef",0xf2f0ea],[-2,1.5,"lifeguard","Vestir uniforme de salva-vidas",0xc93d2e],[5,8,"waiter","Vestir uniforme de garçom",0xe8e4da]],
+safe:[12,-7],terminal:[14,-1.6],key:[-18,-6],cardPickup:[14,5.5],cardRoom:"bridge",
+opps:[
+{type:"poison",x:0,z:4,label:"Envenenar o spritz de Marina no bar molhado",target:"Marina Duarte"},
+{type:"accident",x:1.5,z:-1.2,label:"Eletrocutar a água da piscina pelo quadro de bombas",target:"Marina Duarte",msg:"Marina foi eletrocutada na piscina. Pareceu falha do quadro de bombas.",r:2.6},
+{type:"sabotage",x:-20,z:-5,label:"Sabotar a válvula de combustível; explosão quando Rafael inspeciona as máquinas",target:"Rafael Costa",msg:"A válvula de combustível explodiu na casa de máquinas",radius:6},
+{type:"drop",x:21,z:0,label:"Soltar o guindaste do bote auxiliar sobre Rafael no convés de proa",target:"Rafael Costa",lever:[19.5,3.2]},
+],
+distract:[4.5,7.5,"Ligar o som do bar molhado (distração)"],
+supplies:[-15.5,-3.5],
+panel:[-12.5,-8],
+fenceColor:0xd8e4ea,
+},
  cast:()=>[
-  P('Sócia Marina Duarte','target','suit',['CW','C','N3','CW'],'drink',{shirt:0x8e2f5a,female:true,dress:true,outfit:'gala',prop:'wine',wait:8}),
-  P('Sócio Rafael Costa','target','suit',['NE','E','CE','N2','NE'],'talk',{shirt:0x1d2f52,wait:8}),
-  P('Segurança de Marina','guard','guard',[],'guard',{follow:'Sócia Marina Duarte',off:[1.5,1.1],speed:1.7}),
-  P('Segurança de Rafael','guard','guard',[],'guard',{follow:'Sócio Rafael Costa',off:[-1.5,1.1],speed:1.7}),
-  ...guards(['Chefe de Bordo Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW']]),
-  P('Capitão Otávio','sailor','sailor',['NE','N2','CE','NE'],'work',{shirt:0xe8eef4,hat:'cap',enforcer:'sailor'}),
-  P('Marinheira Bia','sailor','sailor',['W','CW','F','W'],'work',{shirt:0xe8eef4,hat:'cap',female:true}),
-  P('Marinheiro Jorge','sailor','sailor',['CE','E','F','CE'],'work',{shirt:0xd8e4ea,hat:'cap'}),
-  P('Salva-vidas Caio','lifeguard','lifeguard',['C','W','C'],'guard',{shirt:0xc93d2e,hat:'cap',enforcer:'lifeguard'}),
-  P('Chef de Bordo Rita','chef','chef',['N1','E','N1'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
-  P('Garçom Enzo','waiter','waiter',['CW','C','E','CW'],'tray',{shirt:0xe8e4da,prop:'tray'}),
-  P('Garçonete Maira','waiter','waiter',['E','CE','CW','E'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
-  P('Camareira Dora','maid','maid',['N3','NW','N3'],'clean',{shirt:0x707a84,female:true}),
-  P('Convidada Bia','guest','suit',[],'swim',{female:true,swim:'bikini',outfit:'swim',shirt:0xe8436a,route:[[-3,-4],[3,-1],[0,1],[-3,-4]],routeY:-0.32}),
-  P('Convidada Clara','guest','suit',[],'float',{female:true,swim:'bikini',outfit:'swim',shirt:0x14b8a6,route:[[2.5,-4.5]],routeY:-0.32}),
-  P('Convidado Hugo','guest','suit',[],'swim',{swim:'sunga',outfit:'swim',shirt:0x3b82f6,route:[[3,-5],[-3,0],[3,-5]],routeY:-0.32}),
-  P('Convidado Enzo','guest','suit',[],'sunbathe',{swim:'shorts',outfit:'swim',shirt:0xf59e0b,route:[[-6,3]],routeY:0.42}),
-  P('Convidada Elisa','guest','suit',[],'sunbathe',{female:true,swim:'bikini',outfit:'swim',shirt:0xec4899,route:[[6,3]],routeY:0.42}),
-  ...guests(['Convidado Almeida','Convidada Beatriz','Convidado Sandro','Convidada Sofia','Convidado Otto','Convidada Clara Reis','Convidado Reis','Convidada Aiko','Convidada Vera','Convidado Prado','Convidada Nina','Convidado Jorge'],
-    ['C','CW','CE','W','N2','E'],'casual',['drink','eat','talk','dance','phone','drink'],[0xf2e8d8,0x3a9ad9,0xe8436a,0xf59e0b,0x14b8a6,0xf4f1e8])
+  P('Marina Duarte','target','suit',[],'drink',{shirt:0xe8436a,female:true,swim:'bikini',outfit:'swim',prop:'wine',wait:7,
+    route:[[1.5,-3],[1.5,-0.2],[0,4],[-3,5.5],[-7,4],[-7,-0.5],[-7,-5],[-3,-5],[1.5,-3]]}),
+  P('Rafael Costa','target','suit',[],'drink',{shirt:0x1f3a5f,prop:'wine',wait:7,
+    route:[[9,-5],[13,-4.5],[16,-3],[16,-0.5],[16,3],[19,1.75],[21.5,0],[19,1.75],[16,3],[13,4.5],[9,5],[6,5],[1,6],[-3,5.5],[-7,4],[-11,0.75],[-14,0],[-17,-4.5],[-20,-5],[-17,-4.5],[-11,-5],[-3,-5],[6,-5],[9,-5]]}),
+  P('Segurança do Iate','guard','guard',[],'guard',{follow:'Rafael Costa',off:[1.5,1.1],speed:1.7}),
+  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes'],[
+    [[-26,0],[-23,-2.5],[-20,-3],[-17,-4.5],[-14,-5],[-11,-5],[-7,-5],[-3,-5],[1,-7.5],[6,-5],[9,-5],[13,-4.5],[16,-3],[19,-2.25],[22,0],[19,1.75],[16,3],[13,4.5],[9,5],[6,5],[1,6],[-3,5.5],[-7,4],[-11,5.5],[-14,5],[-17,4.5],[-18.5,3.5],[-23,2.5],[-26,0]],
+    [[16,-3],[13,0.75],[11.5,0],[10,0],[8,0],[6,0],[1.5,1],[1.5,2.5],[1,6],[6,5],[9,5],[13,4.5],[16,3],[16,-0.5],[16,-3]],
+    [[-26,3],[-23,2.5],[-21.5,3.5],[-20,3.5],[-18.5,3.5],[-17,4.5],[-14,5],[-11,5.5],[-7,4],[-7,-0.5],[-7,-5],[-11,-5],[-14,-5],[-17,-4.5],[-20,-3],[-23,-2.5],[-26,-3],[-26,3]]].map(r=>({route:r}))),
+  P('Nadadora Lívia','guest','suit',[],'swim',{female:true,swim:'bikini',outfit:'swim',shirt:0xe8436a,routeY:-0.3,wait:3,
+    route:[[0,-5],[3.5,-5],[3.5,-1.5],[0,-1.5]]}),
+  P('Nadador Caio','guest','suit',[],'swim',{swim:'shorts',outfit:'swim',shirt:0x3b82f6,routeY:-0.3,wait:3,
+    route:[[4,-6],[0.5,-6],[0.5,-2.5],[4,-2.5]]}),
+  P('Nadadora Sofia','guest','suit',[],'float',{female:true,swim:'bikini',outfit:'swim',shirt:0xf59e0b,routeY:-0.28,wait:6,
+    route:[[3,-4.5],[1,-5.5],[-0.5,-3],[1.5,-3]]}),
+  P('Convidada Júlia','guest','suit',[],'sunbathe',{female:true,swim:'bikini',outfit:'swim',shirt:0x8b5cf6,routeY:0.42,route:[[4.8,7.8]]}),
+  P('Convidado Pedro','guest','suit',[],'sunbathe',{swim:'shorts',outfit:'swim',shirt:0x22c55e,routeY:0.42,route:[[-1.8,7.8]]}),
+  P('Convidada Alice','guest','suit',[],'sit',{female:true,swim:'bikini',outfit:'swim',shirt:0xec4899,route:[[5,0.8]]}),
+  P('Capitão Ramos','staff','sailor',['bridge','vip_lounge','foredeck','bridge'],'work',{shirt:0xf2f4f6,hat:'cap',enforcer:'sailor'}),
+  P('Marinheiro Tiago','staff','sailor',['engine_room','stern_deck','crew_cabin_a','engine_room'],'work',{shirt:0x2e5a7a,hat:'cap'}),
+  P('Camareira de Bordo Nina','staff','maid',['master_cabin','guest_cabin_2','laundry_locker','guest_cabin_1'],'clean',{shirt:0x707a84,female:true}),
+  P('Chef de Bordo Rita','staff','chef',['galley','restaurant','galley'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
+  P('Garçom Enzo','staff','waiter',['wet_bar','pool_deck','salon','wet_bar'],'tray',{shirt:0xe8e4da,prop:'tray'}),
+  P('Garçonete Maira','staff','waiter',['restaurant','salon','wet_bar','restaurant'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
+  P('Sommelier de Bordo Hugo','staff','sommelier',['restaurant','wet_bar','restaurant'],'work',{shirt:0x6e1423,prop:'wine',enforcer:'sommelier'}),
+  P('Salva-vidas Bia','staff','lifeguard',['pool_deck','wet_bar','pool_deck'],'guard',{shirt:0xc93d2e,hat:'cap',female:true,enforcer:'lifeguard'}),
+  P('Músico do Salão Leo','staff','musician',['salon','restaurant','salon'],'work',{shirt:0x2c3038}),
+  ...guests(['Convidada Beatriz','Convidado Sandro','Convidada Clara','Convidado Otto Reis','Convidada Vera','Convidado Prado','Convidada Nina','Convidado Jorge','Convidada Aiko','Convidado Reis','Convidada Helena','Convidado Almeida'],
+    ['salon','restaurant','wet_bar','vip_lounge','foredeck','pool_deck'],'summer',['drink','eat','talk','phone','drink','talk'],
+    [0xe8e2d4,0x2e5a7a,0xe8436a,0x4a7a52,0xf59e0b,0x8b5cf6])
  ],
- brief:{body:'<p>Festa em mar aberto no iate Aurora do Sul. <strong>Marina Duarte</strong> e <strong>Rafael Costa</strong>, sócios do Diretório, brindam no convés enquanto contratos somem em águas internacionais. Ela troca de roupa sozinha na cabine principal; ele fuma sozinho na popa e confere a rota na ponte.</p><p>Você embarca pela passarela como convidado. Tripulação cruza o iate inteiro; salva-vidas vigia a piscina; garçons servem bar e restaurante. A ponte de comando pede o cartão do capitão.</p><p>Quando os dois caírem, o bote salva-vidas da popa é a saída. O mar não conta histórias.</p>',
-  objectives:['Eliminar Marina Duarte.','Eliminar Rafael Costa.','(Opcional) Pegar os contratos no cofre da cabine principal.','(Oportunidade) Champanhe de Marina, combustível da casa de máquinas ou isolamento na cabine/popa.','Fugir pelo bote salva-vidas (popa norte).'],
-  targetDesc:'Marina: sócia e tesoureira, convés, piscina e cabine. Rafael: sócio e operador, ponte, restaurante e popa.',
-  intel:['35 pessoas: convidados de verão e roupa de banho, tripulação, salva-vidas e segurança.','Ponte de comando pede cartão. Casa de máquinas: só tripulação.','Uniformes: tripulação, salva-vidas, chef e segurança.','A piscina do convés é lenta e barulhenta de atravessar.']}},
+ brief:{body:'<p>O <strong>Aurora do Sul</strong> é um casco alongado que afunila até a proa: você embarca pelo convés da frente, a piscina fica deslocada para um bordo com o bar molhado do outro, as cabines se enfileiram no meio e a casa de máquinas ronca na popa. <strong>Marina Duarte</strong> e <strong>Rafael Costa</strong>, os sócios que lavam o dinheiro do Diretório, estão a bordo.</p><p>Marina nada, bebe spritz no bar molhado e atravessa salão e restaurante. Rafael inspeciona proa, ponte, lounge VIP e desce até as máquinas. A ponte pede cartão — o passe fica no lounge VIP. Tripulação entra em tudo; salva-vidas manda na piscina; garçons servem os dois conveses.</p><p>Quando os dois caírem, o bote de fuga espera na popa. O mar não devolve testemunha.</p>',
+  objectives:['Eliminar Marina Duarte.','Eliminar Rafael Costa.','(Opcional) Pegar os contratos no cofre da cabine master.','(Oportunidade) Spritz de Marina, quadro de bombas da piscina, válvula das máquinas ou guindaste da proa.','Fugir pelo bote de fuga na popa.'],
+  targetDesc:'Marina: tesoureira, piscina, bar molhado, salão e restaurante. Rafael: operador, proa, ponte, lounge VIP e casa de máquinas.',
+  intel:['33 pessoas: convidados de verão e roupa de banho, tripulação, salva-vidas e segurança.','Ponte de comando pede cartão (passe no lounge VIP). Casa de máquinas: só tripulação.','Uniformes: tripulação, chef, salva-vidas e garçom.','Atravessar a piscina é lento e barulhento; o convés é estreito e todo mundo se cruza.']}},
 9:{title:'COLD BLOOD',loc:'Chalé Alpino',dif:'Muito difícil',roof:0x5a3a2a,wall:0xe8dcc4,ground:0xeef2f6,
- desc:'Neve, lareira e dois membros do alto escalão decidindo seu destino. Congele os planos deles.',
- targets:['Conselheiro Otto Lindqvist','Conselheira Ingrid Halvorsen'],exitName:'Teleférico de serviço (pátio norte)',extract:{x:-26,z:-22.2,r:2.7,label:'Descendo no teleférico de serviço…'},
- targetWhere:'Otto na lareira/restaurante/suíte; Ingrid no spa, salão e varanda',optional:'atas da reunião no cofre da gerência',
- rooms:{NW:['Suíte alpina',['suit','maid','guard','manager'],0xe0d4c0,'beds'],N1:['Quartos norte',['suit','maid','guard','instructor'],0xded4c4,'beds'],
-  N2:['Salão da lareira',['suit','waiter','guard','manager','instructor'],0xa87a5a,'fireplace'],N3:['Spa e sauna',['suit','lifeguard','maid','guard'],0xd8ecec,'spa'],
-  NE:['Varanda da neve',['suit','instructor','guard'],0xe8eef2,'deck'],W:['Aluguel de esqui',['suit','instructor','guard','staff'],0xb0a184,'ski'],
-  CW:['Corredor do chalé',['suit','maid','instructor','guard','manager'],0xc9bfa8,'tables'],C:['Salão principal',['suit','waiter','instructor','guard','manager'],0xb9a888,'tables'],
-  CE:['Bar alpino',['suit','waiter','guard','manager'],0xa87a5a,'bar'],E:['Restaurante alpino',['suit','waiter','chef','guard'],0xe8e0cc,'cafe'],
-  SW:['Gerência do resort',['manager','guard','instructor'],0x9aa2a8,'office'],S1:['Cozinha do chalé',['chef','waiter','guard'],0xd9d4c8,'cafe'],
-  F:['Recepção do chalé',['suit','instructor','guard','manager','waiter'],0xe8dcc4,'reception'],S2:['Loja de inverno',['suit','staff','guard'],0xb0a184,'shelf'],
-  SE:['Segurança do resort',['guard'],0x77808a,'security']},
- cardRoom:'NW',locked:['-12,4'],safeRoom:'SW',terminalRoom:'SE',keyRoom:'W',cardPickupRoom:'SW',
- uniforms:[['W','instructor','Vestir uniforme de instrutor de esqui (aluguel)',0xd94f30],['N3','lifeguard','Vestir uniforme do spa (sauna)',0xc93d2e],
-  ['S1','chef','Vestir uniforme de chef (cozinha)',0xf2f0ea],['SE','guard','Vestir uniforme de segurança',0x1d2f52]],
- poison:{room:'N2',target:'Conselheiro Otto Lindqvist',label:'Envenenar o uísque de Otto (mesa da lareira)'},
- gas:{room:'S1',label:'Abrir o gás da cozinha do chalé',msg:'A cozinha do chalé explodiu'},
- chand:{room:'C',label:'Soltar o lustre de chifres do salão principal'},
+ desc:'Um grande salão com lareira central, ala gastronômica a oeste, spa e guarda-esquis a leste, cinco quartos de tamanhos diferentes e o teleférico chegando pelo sudeste. Neve, madeira e dois conselheiros decidindo seu destino.',
+ targets:['Conselheiro Otto Lindqvist','Conselheira Ingrid Halvorsen'],exitName:'snowmobile no pátio nevado oeste',
+ targetWhere:'Otto circula lareira, bar de vinhos, restaurante, suíte e biblioteca; Ingrid vive no spa, na sauna, no terraço de neve e na massagem',optional:'atas da reunião no cofre do escritório',
+ layout:{bounds:{x1:-24,z1:-17,x2:27,z2:22},spawn:[19.5,15],spawnYaw:0,
+extract:{x:-18,z:15,r:2.5,label:"Snowmobile no pátio nevado oeste"},
+rooms:{
+great_hall:["Grande salão da lareira",["suit","waiter","instructor","manager"],0x8a5a3b,"fireplace",-6,-4,6,5,false],
+library:["Biblioteca",["suit","manager","maid"],0x6b4a35,"sofa",-6,-10,0,-4,false],
+office:["Escritório do chalé",["manager","suit","guard"],0x5d5148,"office",0,-9,6,-4,false],
+restaurant:["Restaurante alpino",["suit","waiter","sommelier"],0xa4713f,"cafe",-16,-8,-6,0,false],
+kitchen:["Cozinha do restaurante",["chef","waiter","staff"],0xc9c2b4,"kitchen",-16,0,-11,6,false],
+wine_bar:["Bar e adega de vinhos",["waiter","sommelier","suit"],0x6e3b3b,"bar",-11,0,-6,6,false],
+spa_pool:["Piscina aquecida do spa",["suit","lifeguard","maid"],0x7fa8a0,"pool",6,-8,15,-2,false],
+sauna:["Sauna finlandesa",["suit","maid","staff"],0xb0855b,"spa",15,-8,20,-2,false],
+ski_room:["Guarda-esquis e oficina",["instructor","staff","suit"],0x7d8aa0,"ski",6,-2,13,4,false],
+gym:["Academia e vestiário do spa",["instructor","suit","maid"],0x6e7f8c,"spa",13,-2,19,4,false],
+bedroom_a:["Quarto família (oeste)",["suit","maid"],0x9c7b5a,"beds",-14,6,-6,11,false],
+bedroom_b:["Quarto casal pequeno",["suit","maid"],0xa98363,"beds",-6,5,0,10,false],
+master_suite:["Suíte master com varanda",["suit","maid","executive"],0x8f6f52,"beds",0,5,8,12,false],
+bedroom_c:["Quarto dos hóspedes leste",["suit","maid"],0xb08d6a,"beds",8,4,15,10,false],
+bedroom_d:["Quarto simples da torre",["suit","maid"],0x96765a,"beds",15,4,20,9,false],
+staff_room:["Alojamento da equipe",["staff","maid","chef"],0x7d8aa0,"beds",-16,-13,-10,-8,false],
+pantry:["Despensa e lenha",["chef","staff","maid"],0x8c7a5a,"crates",-10,-12,-6,-8,false],
+treatment:["Sala de massagem",["suit","maid","staff"],0xa8b8a4,"spa",15,-12,20,-8,false],
+snow_terrace:["Terraço de neve norte",["suit","instructor","waiter"],0xdfe8ee,"deck",6,-12,15,-8,true],
+snow_yard:["Pátio nevado e snowmobile",["suit","instructor","staff"],0xe8f0f4,"deck",-20,11,-6,18,true],
+gondola_station:["Estação do teleférico",["suit","instructor","staff","guard"],0x5b6b7a,"platform",16,12,23,18,true],
+},
+doors:[[-3,-4,0,0,0],[3,-4,0,1,1],[0,-6.5,1,1,1],[-8,-8,0,0,0],[-13,-8,0,0,0],[-10,-10,1,0,0],[-6,-2,1,0,0],[-13.5,0,0,0,0],[-8.5,0,0,0,0],[-11,3,1,0,0],[-6,2.5,1,0,0],[-12.5,6,0,0,0],[-8.5,6,0,0,0],[-3,5,0,0,0],[3,5,0,0,0],[0,7.5,1,0,0],[8,7.5,1,0,0],[15,6.5,1,0,0],[6,1,1,0,0],[6,-6,1,0,0],[9.5,-2,0,0,0],[15,-5,1,0,0],[17,-2,0,0,0],[13,1,1,0,0],[10.5,4,0,0,0],[17,4,0,0,0],[10.5,-8,0,0,0],[15,-10,1,0,0],[17.5,-8,0,0,0],[-10,11,0,0,0],[4,12,0,0,0],[-16,-4,1,0,0],[16,15,1,0,0],[-6,14.5,1,0,0],[10,-12,0,0,0]],
+extZones:[{id:"pine_forest_north",name:"Pinheiros nevados (norte)",x1:-24,z1:-17,x2:27,z2:-13.5},{id:"ski_slope_east",name:"Pista de esqui e cabos do teleférico",x1:23.5,z1:-8,x2:27,z2:18},{id:"snow_apron_south",name:"Terreiro de neve sul (entre chalé e teleférico)",x1:-6,z1:12,x2:16,z2:18},{id:"snowfield_south",name:"Campo de neve (sul)",x1:-24,z1:18.5,x2:15,z2:22}],
+cameras:[[-5.6,-3.6,1.571,"Grande salão da lareira"],[-15.6,-7.6,1.571,"Restaurante alpino"],[-10.6,5.6,4.712,"Bar e adega de vinhos"],[14.6,-7.6,3.142,"Piscina aquecida do spa"],[12.6,3.6,4.712,"Guarda-esquis e oficina"],[5.6,-8.6,3.142,"Escritório do chalé"],[22.6,17.6,4.712,"Estação do teleférico"],[-19.6,17.6,0.785,"Pátio nevado e snowmobile"]],
+containers:[[-15,5,"armário — câmara fria"],[-9,-11,"armário — pilha de lenha oca"],[7,3,"armário — armário de esquis"],[14,9,"armário — guarda-roupa"]],
+uniforms:[[7,-1,"instructor","Vestir uniforme de instrutor de esqui",0xd94f30],[-15,1,"chef","Vestir uniforme de chef",0xf2f0ea],[-15,-12,"maid","Vestir uniforme de camareira",0x707a84],[-10,1,"waiter","Vestir uniforme de garçom",0xe8e4da]],
+safe:[5,-8],terminal:[1,-8],key:[-7,-11],cardPickup:[-5,-9],cardRoom:"office",
+opps:[
+{type:"poison",x:-8.5,z:3,label:"Envenenar o vinho quente (glögg) de Otto no bar",target:"Conselheiro Otto Lindqvist"},
+{type:"accident",x:0,z:-0.6,label:"Sabotar a chaminé da lareira central; fumaça e queda da grelha sobre Otto",target:"Conselheiro Otto Lindqvist",msg:"A grelha da chaminé desabou sobre Otto junto à lareira."},
+{type:"sabotage",x:17.5,z:-5,label:"Travar o termostato da sauna em temperatura extrema com Ingrid dentro",target:"Conselheira Ingrid Halvorsen",msg:"O termostato travado transformou a sauna num forno",radius:4.2},
+{type:"drop",x:10,z:-10,label:"Soltar a cornija de neve do telhado sobre Ingrid no terraço",target:"Conselheira Ingrid Halvorsen",lever:[7,-11]},
+],
+ground:[[-6,12,16,18,0xe8f0f4],[-13,12,-6,18,0xeef4f8]],
+distract:[-9,4.5,"Ligar a vitrola do bar de vinhos (distração)"],
+supplies:[-14.5,1.5],
+panel:[7.5,-1],
+fenceColor:0x8a9aa8,
+},
  cast:()=>[
-  P('Conselheiro Otto Lindqvist','target','suit',['N2','E','NW','N2'],'drink',{shirt:0x2c3038,prop:'wine',wait:8}),
-  P('Conselheira Ingrid Halvorsen','target','suit',['N3','C','NE','E','N3'],'drink',{shirt:0x5c2440,female:true,dress:true,outfit:'gala',prop:'wine',wait:8}),
+  P('Conselheiro Otto Lindqvist','target','suit',[],'drink',{shirt:0x2c3038,prop:'wine',wait:7,
+    route:[[0,0.5],[-6,2.5],[-8.5,3],[-8.5,0],[-11,-4],[-6,-2],[0,0.5],[3,5],[4,8],[3,5],[0,-1],[3,-4],[3,-6.5],[0,-6.5],[-3,-7],[-3,-4]]}),
+  P('Conselheira Ingrid Halvorsen','target','suit',[],'drink',{shirt:0x5c2440,female:true,prop:'wine',wait:7,
+    route:[[10,-5],[15,-5],[17.5,-5],[17,-2],[16,1],[13,1],[9,1],[6,1],[0,0.5],[-3,-4],[-3,-7],[0,-6.5],[3,-6.5],[6,-6],[10,-5],[10.5,-8],[10,-10],[15,-10],[17.5,-10],[17.5,-8],[17.5,-5],[15,-5]]}),
   P('Segurança de Otto','guard','guard',[],'guard',{follow:'Conselheiro Otto Lindqvist',off:[1.5,1.1],speed:1.7}),
   P('Segurança de Ingrid','guard','guard',[],'guard',{follow:'Conselheira Ingrid Halvorsen',off:[-1.5,1.1],speed:1.7}),
-  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa','Guarda Ramos'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW'],['SE','S2','F','SE']]),
-  P('Instrutor-Chefe Hans','instructor','instructor',['W','NE','C','W'],'work',{shirt:0xd94f30,hat:'cap',enforcer:'instructor',prop:'skis'}),
-  P('Instrutora Freya','instructor','instructor',['NE','W','F','NE'],'work',{shirt:0x2e6f8e,hat:'cap',female:true,prop:'skis'}),
-  P('Gerente do Resort Marta','manager','manager',['SW','F','C','SW'],'work',{shirt:0x4a1f2e,female:true,enforcer:'manager'}),
-  P('Chef do Chalé Rita','chef','chef',['S1','E','S1'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
-  P('Garçom Enzo','waiter','waiter',['CE','C','E','CE'],'tray',{shirt:0xe8e4da,prop:'tray'}),
-  P('Garçonete Maira','waiter','waiter',['E','CE','N2','E'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
-  P('Camareira Dora','maid','maid',['NW','N1','CW','NW'],'clean',{shirt:0x707a84,female:true}),
-  P('Atendente do Spa Bia','lifeguard','lifeguard',['N3','C','N3'],'guard',{shirt:0xc93d2e,hat:'cap',female:true}),
-  P('Hóspede Bia','guest','suit',[],'sunbathe',{female:true,swim:'bikini',outfit:'swim',shirt:0xe8436a,route:[[9,-14]],routeY:0.42}),
-  P('Hóspede Hugo','guest','suit',[],'sit',{swim:'shorts',outfit:'swim',shirt:0x3b82f6,route:[[15,-14]],routeY:0}),
-  ...guests(['Hóspede Almeida','Hóspede Beatriz','Hóspede Sandro','Hóspede Sofia','Hóspede Otto Reis','Hóspede Clara','Hóspede Reis','Hóspede Aiko','Hóspede Vera','Hóspede Prado','Hóspede Nina','Hóspede Jorge'],
-    ['C','N2','CE','E','F','NE'],'winter',['drink','eat','talk','phone','drink','talk'],[0xb8433a,0x2e5a7a,0xd94f30,0x4a7a52,0x7a4a8e,0xe8e2d4])
+  ...guards(['Chefe de Segurança Prado','Guarda Lins','Guarda Moraes'],[
+    [[0,0.5],[-6,-2],[-11,-4],[-13,-8],[-13,-10],[-10,-10],[-8,-10],[-8,-8],[-11,-4],[-8.5,0],[-8.5,3],[-6,2.5],[0,0.5],[6,1],[9,1],[13,1],[16,1],[17,4],[17.5,6.5],[15,6.5],[11,7],[8,7.5],[4,8],[3,5]],
+    [[19.5,15],[16,15],[12,14],[4,12],[4,8],[3,5],[0,0.5],[-6,2.5],[-8.5,3],[-8.5,6],[-10,8],[-10,11],[-14,14.5],[-18,15],[-14,14.5],[-6,14.5],[-2,14],[4,12],[12,14],[16,15]],
+    [[10,-10],[10.5,-8],[10,-5],[6,-6],[3,-6.5],[0,-6.5],[-3,-7],[-3,-4],[0,0.5],[6,1],[9.5,-2],[10,-5],[15,-5],[17.5,-5],[17,-2],[16,1],[13,1],[9,1],[6,1],[0,0.5],[-3,-4],[-3,-7],[0,-6.5],[3,-6.5],[6,-6],[10,-5],[10.5,-8]]].map(r=>({route:r}))),
+  P('Instrutor-Chefe Hans','staff','instructor',['ski_room','gondola_station','great_hall','snow_terrace'],'work',{shirt:0xd94f30,hat:'cap',enforcer:'instructor',prop:'skis'}),
+  P('Instrutora Freya','staff','instructor',['gondola_station','ski_room','gym','gondola_station'],'work',{shirt:0x2e6f8e,hat:'cap',female:true,prop:'skis'}),
+  P('Gerente do Resort Marta','staff','manager',['office','great_hall','library','office'],'work',{shirt:0x4a1f2e,female:true,enforcer:'manager'}),
+  P('Chef do Chalé Rita','staff','chef',['kitchen','restaurant','pantry','kitchen'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
+  P('Garçom Enzo','staff','waiter',['wine_bar','great_hall','restaurant','wine_bar'],'tray',{shirt:0xe8e4da,prop:'tray'}),
+  P('Garçonete Maira','staff','waiter',['restaurant','wine_bar','great_hall','restaurant'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
+  P('Camareira Dora','staff','maid',['master_suite','bedroom_c','bedroom_a','staff_room'],'clean',{shirt:0x707a84,female:true}),
+  P('Camareira Lúcia','staff','maid',['bedroom_b','bedroom_d','treatment','spa_pool'],'clean',{shirt:0x707a84,female:true}),
+  P('Atendente do Spa Bia','staff','lifeguard',['spa_pool','sauna','gym','spa_pool'],'guard',{shirt:0xc93d2e,hat:'cap',female:true}),
+  P('Sommelier do Chalé Hugo','staff','sommelier',['wine_bar','restaurant','wine_bar'],'work',{shirt:0x6e1423,prop:'wine'}),
+  P('Hóspede Bia','guest','suit',[],'sunbathe',{female:true,swim:'bikini',outfit:'swim',shirt:0xe8436a,routeY:0.42,route:[[13.8,-3.4]]}),
+  P('Hóspede Hugo','guest','suit',[],'float',{swim:'shorts',outfit:'swim',shirt:0x3b82f6,routeY:-0.28,wait:6,
+    route:[[9,-6.5],[12.5,-6.5],[12.5,-3.8],[9,-3.8]]}),
+  ...guests(['Hóspede Almeida','Hóspede Beatriz','Hóspede Sandro','Hóspede Sofia','Hóspede Otto Reis','Hóspede Clara','Hóspede Reis','Hóspede Aiko','Hóspede Vera','Hóspede Prado','Hóspede Nina','Hóspede Jorge','Hóspede Helena','Hóspede Ramos'],
+    ['great_hall','restaurant','wine_bar','library','snow_terrace','gym'],'winter',['drink','eat','talk','phone','drink','talk'],
+    [0xb8433a,0x2e5a7a,0xd94f30,0x4a7a52,0x7a4a8e,0xe8e2d4])
  ],
- brief:{body:'<p>Neve até o joelho no Chalé Alpino. <strong>Otto Lindqvist</strong> e <strong>Ingrid Halvorsen</strong>, conselheiros do Diretório, se reúnem longe de tudo para decidir o que fazer com o assassino que vem derrubando a organização. Você.</p><p>Você entra pela recepção como hóspede. Instrutores de esqui cruzam o resort inteiro; camareiras entram nos quartos; garçons servem lareira, bar e restaurante. A suíte alpina pede cartão. O spa tem sauna, piscina aquecida e pouca vigilância.</p><p>Quando os dois caírem, o teleférico de serviço desce a montanha pelo pátio norte. Não deixe pegadas na neve.</p>',
-  objectives:['Eliminar Otto Lindqvist.','Eliminar Ingrid Halvorsen.','(Opcional) Pegar as atas da reunião no cofre da gerência.','(Oportunidade) Uísque de Otto, gás da cozinha ou isolamento na suíte/sauna.','Fugir pelo teleférico de serviço (pátio norte).'],
-  targetDesc:'Otto: conselheiro financeiro, lareira, restaurante e suíte. Ingrid: conselheira de operações, spa, salão e varanda.',
-  intel:['33 pessoas: hóspedes de roupa de frio, instrutores, equipe e segurança reforçada.','Suíte alpina pede cartão. Spa e sauna: roupa de banho e pouca gente.','Uniformes: instrutor de esqui, spa, chef e segurança.','Neve ao sul e ao norte esconde quem se agacha fora do caminho.']}},
-10:{title:'THE FINAL SILENCE',loc:'Embaixada do Diretório',dif:'Extrema',roof:0x2e3440,wall:0xe8e2d4,ground:0x34383e,
- desc:'O líder que te contratou o tempo todo e a chefe de segurança dele. O último contrato é a verdade.',
- targets:['Diretor Elias Vane','Chefe de Segurança Vera Kross'],exitName:'Carro diplomático (pátio sul)',extract:{x:-9.6,z:19.5,r:2.8,label:'Saindo no carro diplomático…'},
- targetWhere:'Elias no salão/escritório/cofre; Vera na central, pátio e servidores',optional:'arquivo completo no cofre do diretor',
- rooms:{NW:['Escritório do diretor',['executive','guard','manager','diplomat'],0x8a7a62,'office'],N1:['Sala de conferência',['diplomat','executive','guard','manager'],0x9aa2a8,'conference'],
-  N2:['Salão diplomático',['diplomat','executive','waiter','guard','manager'],0xb9a888,'tables'],N3:['Sala de servidores',['scientist','guard','executive'],0x6a7a8a,'server'],
-  NE:['Cofre e arquivo',['executive','guard'],0x5a626c,'vault'],W:['Central de segurança',['guard'],0x77808a,'security'],
-  CW:['Corredor oeste',['diplomat','executive','guard','manager','scientist'],0xc9bfa8,'tables'],C:['Átrio central',['diplomat','executive','waiter','guard','manager'],0xd8d0bc,'tables'],
-  CE:['Corredor leste',['diplomat','executive','guard','manager','scientist'],0xc9bfa8,'tables'],E:['Escritórios diplomáticos',['diplomat','executive','guard','manager'],0xa89878,'office'],
-  SW:['Garagem diplomática',['mechanic','guard','diplomat'],0x8d939a,'garage'],S1:['Cozinha da embaixada',['chef','waiter','guard'],0xd9d4c8,'cafe'],
-  F:['Entrada da embaixada',['diplomat','executive','guard','manager','waiter'],0xe8e2d4,'reception'],S2:['Arquivo morto',['scientist','guard','manager'],0x8a7a62,'shelf'],
-  SE:['Posto de controle',['guard'],0x77808a,'security']},
- cardRoom:'NE',locked:['-26,4','26,4'],safeRoom:'NW',terminalRoom:'W',keyRoom:'SW',cardPickupRoom:'W',
- uniforms:[['E','diplomat','Vestir traje diplomático (escritórios)',0x23283a],['N3','scientist','Vestir jaleco técnico (servidores)',0xdfe6ea],
-  ['SW','mechanic','Vestir macacão de mecânico (garagem)',0x4a5a68],['W','guard','Vestir uniforme de segurança (central)',0x1d2f52]],
- poison:{room:'N2',target:'Diretor Elias Vane',label:'Envenenar a bebida do diretor (bandeja do salão diplomático)'},
- gas:{room:'S1',label:'Abrir o gás da cozinha da embaixada',msg:'A cozinha da embaixada explodiu'},
- chand:{room:'C',label:'Soltar o lustre monumental do átrio'},
+ brief:{body:'<p>Você chega de teleférico ao <strong>Chalé Alpino</strong>: um grande salão com lareira central, restaurante e bar de vinhos a oeste, piscina aquecida, sauna e guarda-esquis a leste, cinco quartos diferentes ao sul e neve para todo lado. <strong>Otto Lindqvist</strong> e <strong>Ingrid Halvorsen</strong> decidem aqui o que fazer com você.</p><p>Otto bebe glögg no bar, janta, lê na biblioteca e dorme na suíte. Ingrid alterna piscina do spa, sauna finlandesa, terraço de neve e massagem. O escritório pede cartão — o passe fica na biblioteca. Instrutores cruzam tudo; camareiras entram nos quartos.</p><p>Quando os dois caírem, o snowmobile espera no pátio nevado oeste. Não deixe pegadas.</p>',
+  objectives:['Eliminar Otto Lindqvist.','Eliminar Ingrid Halvorsen.','(Opcional) Pegar as atas da reunião no cofre do escritório.','(Oportunidade) Glögg de Otto, grelha da lareira, termostato da sauna ou cornija de neve do terraço.','Fugir de snowmobile pelo pátio nevado oeste.'],
+  targetDesc:'Otto: conselheiro financeiro, lareira, bar, restaurante, suíte e biblioteca. Ingrid: conselheira de operações, spa, sauna, terraço e massagem.',
+  intel:['33 pessoas: hóspedes de roupa de frio, instrutores, equipe do spa e segurança reforçada.','Escritório pede cartão (passe na biblioteca). Sauna e massagem: pouca gente, porta única.','Uniformes: instrutor de esqui, chef, camareira e garçom.','Chegada pelo teleférico (sudeste), fuga de snowmobile (oeste): atravesse o chalé inteiro.']}},
+10:{title:'THE FINAL SILENCE',loc:'Embaixada do Diretório',dif:'Extrema',roof:0x2e3440,wall:0xe8e2d4,ground:0x6a7a5e,
+ desc:'Uma embaixada em U ao redor de um pátio-jardim murado: seção consular pública ao norte, ala oeste de vistos e arquivo, ala leste restrita de servidores e cofre, garagem diplomática separada ao sul. O último contrato é a verdade.',
+ targets:['Diretor Elias Vane','Chefe de Segurança Vera Kross'],exitName:'carro diplomático na garagem separada',
+ targetWhere:'Elias brinde no salão, atravessa o átrio e o pátio até a portaria; Vera patrulha consular, salão, servidores, segurança leste e a garagem',optional:'arquivo completo no cofre diplomático',
+ layout:{bounds:{x1:-24,z1:-18,x2:27,z2:24},spawn:[-14,-12],spawnYaw:3.14,
+extract:{x:20,z:18,r:2.5,label:"Carro diplomático na garagem separada"},
+rooms:{
+consular_public:["Seção consular pública (balcões)",["suit","diplomat","staff","guard"],0xc9bfa8,"reception",-20,-14,-8,-6,false],
+consular_offices:["Escritórios consulares",["diplomat","staff","manager","guard"],0xa8a294,"office",-8,-14,-1,-6,false],
+atrium:["Átrio cerimonial",["suit","diplomat","guard","executive"],0xd6c7a8,"reception",-1,-14,6,-6,false],
+diplomatic_salon:["Salão diplomático",["suit","diplomat","waiter","executive"],0x8a6a4a,"sofa",6,-14,11,-6,false],
+press_room:["Sala de imprensa e conferências",["suit","diplomat","staff","executive"],0x97826a,"conference",11,-14,14,-6,false],
+ambassador_office:["Gabinete do embaixador",["diplomat","executive","guard","manager"],0x6b4a35,"office",14,-14,20,-6,false],
+visa_waiting:["Sala de espera de vistos",["suit","staff","guard"],0xb8b0a0,"waiting",-20,-6,-12,1,false],
+security_west:["Segurança oeste",["guard","manager"],0x4a5568,"security",-20,1,-15,6,false],
+archive:["Arquivo consular",["staff","diplomat","guard"],0x8c7a5a,"shelf",-15,1,-12,6,false],
+staff_locker:["Vestiário da equipe",["staff","maid","guard"],0x7d8aa0,"locker",-20,6,-16,11,false],
+clinic:["Enfermaria da embaixada",["doctor","nurse","staff"],0xcfe0dc,"consult",-16,6,-12,11,false],
+server_room:["Sala de servidores",["scientist","staff","guard","manager"],0x3f4a5a,"server",12,-6,17,0,false],
+vault:["Cofre diplomático",["diplomat","guard","manager"],0x555a60,"vault",17,-6,20,0,false],
+offices_east:["Escritórios leste",["diplomat","staff","executive"],0xa89a84,"office",12,0,16,5,false],
+library:["Biblioteca cultural",["diplomat","suit","staff"],0x7a5c48,"shelf",16,0,20,5,false],
+security_east:["Segurança leste",["guard","manager"],0x46586a,"security",12,5,16,10,false],
+kitchen_pantry:["Copa e cozinha de recepções",["chef","waiter","staff"],0xc9c2b4,"kitchen",16,5,20,10,false],
+courtyard:["Pátio-jardim murado",["suit","diplomat","guard","waiter"],0x7a9a6a,"deck",-12,-6,12,12,true],
+entrance_hall:["Portaria e controle de acesso",["suit","guard","staff","diplomat"],0xb8a888,"reception",-6,12,4,17,false],
+consular_cafe:["Café consular",["suit","waiter","staff"],0xc4a87a,"cafe",4,12,10,16,false],
+diplomatic_garage:["Garagem diplomática",["guard","mechanic","staff","diplomat"],0x5b6068,"garage",14,13,23,20,false],
+guardhouse:["Guarita externa",["guard","manager"],0x4a5568,"security",-18,14,-13,18,false],
+},
+doors:[[-8,-10,1,0,0],[-1,-10,1,0,0],[6,-10,1,0,0],[11,-10,1,0,0],[14,-10,1,0,0],[-16,-6,0,0,0],[-4.5,-6,0,0,0],[2.5,-6,0,0,0],[9,-6,0,0,0],[15.5,-6,0,0,0],[18.5,-6,0,1,1],[-12,-2.5,1,0,0],[-17.5,1,0,0,0],[-13.5,1,0,0,0],[-15,3.5,1,0,0],[-18,6,0,0,0],[-13.7,6,0,0,0],[-16,8.5,1,0,0],[-12,3.5,1,0,0],[-12,8.5,1,0,0],[17,-3,1,1,1],[12,-3,1,0,0],[14,0,0,0,0],[18.5,0,0,0,0],[16,2.5,1,0,0],[12,2.5,1,0,0],[14,5,0,0,0],[18,5,0,0,0],[16,7.5,1,0,0],[12,7.5,1,0,0],[-1,12,0,0,0],[7,12,0,0,0],[4,14,1,0,0],[-1,17,0,0,0],[-14,-14,0,0,0],[14,16.5,1,0,0],[-13,16,1,0,0],[10,14,1,0,0],[-15.5,18,0,0,0]],
+extZones:[{id:"street_north",name:"Rua pública e fila consular (norte)",x1:-24,z1:-18,x2:24,z2:-14.5},{id:"street_south",name:"Rua lateral e portão de veículos (sul)",x1:-24,z1:20.5,x2:27,z2:24},{id:"perimeter_west",name:"Calçada e muro perimetral oeste",x1:-24,z1:-14,x2:-20.5,z2:20},{id:"forecourt_west",name:"Pátio externo entre guarita e portaria",x1:-13,z1:12,x2:-6,z2:20},{id:"service_yard_east",name:"Pátio de serviço entre café e garagem",x1:10,z1:12,x2:14,z2:20}],
+cameras:[[-19.6,-13.6,1.571,"Seção consular pública (balcões)"],[5.6,-13.6,3.142,"Átrio cerimonial"],[10.6,-13.6,3.142,"Salão diplomático"],[-11.6,-5.6,1.571,"Pátio-jardim murado"],[11.6,11.6,4.712,"Pátio-jardim murado"],[16.6,-5.6,1.571,"Sala de servidores"],[19.6,-5.6,3.142,"Cofre diplomático"],[22.6,19.6,4.712,"Garagem diplomática"]],
+containers:[[-19,10,"armário — armário de uniformes"],[-14,5,"armário — arquivo deslizante"],[19,9,"armário — despensa de recepção"],[22,14,"armário — caixa de ferramentas do carro"]],
+uniforms:[[-19,2,"guard","Vestir uniforme de segurança",0x1d2f52],[-19,7,"staff","Vestir uniforme de equipe",0x8a8f7a],[19,6,"waiter","Vestir uniforme de garçom",0xe8e4da],[19,1,"diplomat","Vestir traje diplomático",0x23283a]],
+safe:[19,-1],terminal:[13,-5],key:[-19,5],cardPickup:[13,9],cardRoom:"vault",
+opps:[
+{type:"poison",x:10,z:-10,label:"Envenenar a taça de Elias no brinde do salão diplomático",target:"Diretor Elias Vane"},
+{type:"drop",x:2.5,z:-10,label:"Soltar o lustre cerimonial do átrio sobre Elias",target:"Diretor Elias Vane",lever:[5.2,-12.8]},
+{type:"sabotage",x:14.5,z:-3,label:"Sabotar o nobreak dos servidores; descarga quando Vera reinicia o terminal",target:"Chefe de Segurança Vera Kross",msg:"O nobreak dos servidores descarregou sobre Vera",radius:4.5},
+{type:"accident",x:18,z:16.5,label:"Adulterar o carro diplomático de Vera na garagem separada",target:"Chefe de Segurança Vera Kross",msg:"O carro diplomático de Vera falhou na garagem. Pareceu defeito mecânico."},
+],
+ground:[[-13,12,-6,20,0x9aa2a8],[10,12,14,20,0x8d939a],[-24,20.5,27,24,0x34383e]],
+distract:[8.5,13.5,"Ligar a TV do café consular (distração)"],
+supplies:[19,6.5],
+panel:[15.5,-5],
+fenceColor:0x3a414c,
+},
  cast:()=>[
-  P('Diretor Elias Vane','target','executive',['N2','NW','N1','NE','N2'],'drink',{shirt:0x14161c,prop:'wine',wait:8}),
-  P('Chefe de Segurança Vera Kross','target','guard',['W','C','N3','F','W'],'guard',{shirt:0x16263f,hat:'cap',female:true,enforcer:'guard',wait:6}),
+  P('Diretor Elias Vane','target','executive',[],'drink',{shirt:0x14161c,prop:'wine',wait:7,
+    route:[[17,-10],[14,-10],[10,-10],[6,-10],[2.5,-10],[2.5,-6],[0,3],[-1,12],[-1,15],[-1,12],[0,3],[2.5,-6],[2.5,-10],[6,-10],[10,-10],[14,-10]]}),
+  P('Chefe de Segurança Vera Kross','target','guard',[],'guard',{shirt:0x16263f,hat:'cap',female:true,enforcer:'guard',wait:5,
+    route:[[-4.5,-10],[-1,-10],[2.5,-10],[6,-10],[10,-10],[9,-6],[6,3],[12,2.5],[14,2.5],[14,0],[14.5,-3],[15.5,-6],[17,-10],[14,-10],[10,-10],[9,-6],[6,8],[12,7.5],[14,7.5],[16,7.5],[18,7.5],[18,5],[18,2.5],[16,2.5],[14,2.5],[12,2.5],[6,3],[6,8],[7,12],[7,14],[10,14],[12,15],[14,16.5],[18,16.5],[14,16.5],[12,15],[10,14],[7,14],[7,12],[0,9],[-6,3],[-12,-2.5],[-16,-2],[-16,-6],[-14,-10],[-8,-10]]}),
   P('Segurança do Diretor','guard','guard',[],'guard',{follow:'Diretor Elias Vane',off:[1.5,1.1],speed:1.7}),
-  P('Segurança da Chefe','guard','guard',[],'guard',{follow:'Chefe de Segurança Vera Kross',off:[-1.5,1.1],speed:1.7}),
-  ...guards(['Comandante Prado','Guarda Lins','Guarda Moraes','Guarda Saito','Guarda Vieira','Guarda Costa','Guarda Ramos','Guarda Nunes','Guarda Leal','Guarda Melo'],
-    [['F','C','CE','F'],['W','CW','C','W'],['E','CE','C','E'],['NW','N1','N2','NW'],['NE','N3','N2','NE'],['SW','S1','F','SW'],['SE','S2','F','SE'],['C','CW','W','C'],['C','CE','E','C'],['N2','C','F','N2']]),
-  P('Embaixadora Helena Vaz','diplomat','diplomat',['N2','E','C','N2'],'talk',{shirt:0x4a1f2e,female:true,dress:true,outfit:'gala',enforcer:'diplomat'}),
-  P('Diplomata Reis','diplomat','diplomat',['E','N1','C','E'],'talk',{shirt:0x23283a}),
-  P('Diplomata Aiko','diplomat','diplomat',['N1','N2','CE','N1'],'talk',{shirt:0x2e3a5a,female:true,dress:true,outfit:'gala'}),
-  P('Executiva Sofia','executive','executive',['E','CE','N1','E'],'work',{shirt:0x2c3038,female:true,prop:'clipboard'}),
-  P('Executivo Prado','executive','executive',['NW','CW','N1','NW'],'work',{shirt:0x2c3038,prop:'clipboard'}),
-  P('Cientista Nina','scientist','scientist',['N3','S2','N3'],'work',{shirt:0xdfe6ea,female:true,prop:'clipboard'}),
-  P('Técnico Breno','scientist','scientist',['N3','CE','S2','N3'],'work',{shirt:0xdfe6ea,hat:'cap'}),
-  P('Chef da Embaixada Rita','chef','chef',['S1','N2','S1'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
-  P('Garçom Enzo','waiter','waiter',['N2','C','S1','N2'],'tray',{shirt:0xe8e4da,prop:'tray'}),
-  P('Garçonete Maira','waiter','waiter',['C','CE','N2','C'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
-  P('Mecânico Rui','mechanic','mechanic',['SW','F','SW'],'work',{shirt:0x4a5a68,hat:'cap'}),
-  P('Gerente Vasques','manager','manager',['F','C','E','F'],'work',{shirt:0x2c2118,enforcer:'manager'}),
-  ...guests(['Diplomata Almeida','Diplomata Beatriz','Executivo Sandro','Diplomata Clara','Executivo Otto','Diplomata Vera Reis','Executivo Ramos','Diplomata Nina Reis','Executivo Jorge','Diplomata Helena Reis'],
-    ['C','N2','CE','CW','F'],'gala',['drink','talk','eat','phone','drink','talk'],[0x23283a,0x4a1f2e,0x2c3038,0x2e3a5a,0x3a2c14,0x5c2440])
+  ...guards(['Comandante Prado','Guarda Lins','Guarda Moraes','Guarda Saito'],[
+    [[-14,-12],[-16,-6],[-16,-2],[-12,-2.5],[-6,0],[0,3],[6,3],[12,2.5],[14,2.5],[14,5],[14,7.5],[12,7.5],[6,8],[0,9],[-6,8],[-12,8.5],[-14,8.5],[-16,8.5],[-18,8.5],[-18,6],[-17.5,3.5],[-17.5,1],[-16,-2],[-16,-6]],
+    [[2.5,-10],[6,-10],[10,-10],[14,-10],[17,-10],[15.5,-6],[14.5,-3],[14,0],[14,2.5],[12,2.5],[6,3],[0,3],[-6,0],[-12,-2.5],[-12,3.5],[-13.5,3.5],[-13.5,1],[-16,-2],[-16,-6],[-14,-10],[-8,-10],[-4.5,-10],[-1,-10]],
+    [[-15.5,16],[-13,16],[-8,16],[-1,17],[-1,15],[-1,12],[0,9],[6,8],[10,12],[7,14],[10,14],[12,15],[14,16.5],[18,16.5],[20,18],[18,16.5],[14,16.5],[10,14],[7,14],[4,14],[0,15],[-8,16],[-13,16]],
+    [[14,7.5],[12,7.5],[6,8],[0,9],[-6,8],[-12,8.5],[-14,8.5],[-13.7,6],[-13.5,3.5],[-12,3.5],[-6,3],[0,3],[6,3],[12,2.5],[14,2.5],[16,2.5],[18,2.5],[18,5],[18,7.5],[16,7.5]]].map(r=>({route:r}))),
+  P('Embaixadora Helena Vaz','staff','diplomat',['diplomatic_salon','ambassador_office','atrium','diplomatic_salon'],'talk',{shirt:0x4a1f2e,female:true,dress:true,outfit:'gala',enforcer:'diplomat'}),
+  P('Diplomata Reis','staff','diplomat',['offices_east','press_room','diplomatic_salon','offices_east'],'talk',{shirt:0x23283a}),
+  P('Diplomata Aiko','staff','diplomat',['library','diplomatic_salon','courtyard','library'],'talk',{shirt:0x2e3a5a,female:true,dress:true,outfit:'gala'}),
+  P('Cientista Nina','staff','scientist',['server_room','archive','server_room'],'work',{shirt:0xdfe6ea,female:true,prop:'clipboard'}),
+  P('Técnico Breno','staff','scientist',['server_room','offices_east','server_room'],'work',{shirt:0xdfe6ea,hat:'cap'}),
+  P('Enfermeira da Embaixada Lúcia','staff','nurse',['clinic','visa_waiting','clinic'],'work',{shirt:0xe8f4f2,female:true}),
+  P('Chef da Embaixada Rita','staff','chef',['kitchen_pantry','diplomatic_salon','kitchen_pantry'],'cook',{shirt:0xf2f0ea,hat:'chef',female:true}),
+  P('Garçom Enzo','staff','waiter',['diplomatic_salon','courtyard','kitchen_pantry','diplomatic_salon'],'tray',{shirt:0xe8e4da,prop:'tray'}),
+  P('Garçonete Maira','staff','waiter',['consular_cafe','courtyard','atrium','consular_cafe'],'tray',{shirt:0xe8e4da,female:true,prop:'tray'}),
+  P('Mecânico Rui','staff','mechanic',['diplomatic_garage','guardhouse','diplomatic_garage'],'work',{shirt:0x4a5a68,hat:'cap'}),
+  P('Atendente Consular Paula','staff','staff',['consular_public','visa_waiting','consular_offices','consular_public'],'work',{shirt:0x5a6b7a,female:true,prop:'clipboard'}),
+  P('Arquivista Tomás','staff','staff',['archive','consular_offices','archive'],'work',{shirt:0x8a7a62,prop:'clipboard'}),
+  ...guests(['Visitante Almeida','Visitante Beatriz','Diplomata Sandro','Visitante Clara','Executivo Otto','Diplomata Vera Reis','Visitante Ramos','Diplomata Nina Reis','Executivo Jorge','Visitante Helena','Diplomata Aiko Reis','Visitante Prado'],
+    ['consular_public','visa_waiting','atrium','diplomatic_salon','courtyard','consular_cafe'],'gala',['drink','talk','eat','phone','drink','talk'],
+    [0x23283a,0x4a1f2e,0x2c3038,0x2e3a5a,0x3a2c14,0x5c2440])
  ],
- brief:{body:'<p>Último contrato, SILENT. A embaixada recebe a recepção final do Diretório — e no centro dela, <strong>Elias Vane</strong>, o diretor que assinou cada contrato seu, e <strong>Vera Kross</strong>, a chefe de segurança que conhece seu rosto, seu método e cada disfarce que você já vestiu.</p><p>Você entra pela recepção como diplomata convidado. Diplomatas e executivos circulam pelo salão; cientistas somem nos servidores; mecânicos vivem na garagem. O cofre pede o cartão da central de segurança. Vera patrulha tudo e telefona sozinha nos servidores.</p><p>Quando os dois caírem, o carro diplomático no pátio sul sai sem revista. Dirija. E desta vez, não volte.</p>',
-  objectives:['Eliminar o Diretor Elias Vane.','Eliminar a Chefe de Segurança Vera Kross.','(Opcional) Pegar o arquivo completo no cofre do diretor.','(Oportunidade) Bebida do diretor, gás da cozinha, lustre do átrio ou isolamento no cofre/servidores.','Fugir pelo carro diplomático (pátio sul).'],
-  targetDesc:'Elias: diretor do Diretório, salão, escritório, conferência e cofre. Vera: chefe de segurança, central, átrio, servidores e entrada — ela reconhece disfarces mais rápido que qualquer guarda.',
-  intel:['36 pessoas: diplomatas de gala, executivos, cientistas e a guarda mais pesada da campanha.','Cofre pede cartão da central. Central e posto de controle: só segurança.','Uniformes: diplomata, técnico, mecânico e segurança.','Câmeras em átrio, salão, corredores, servidores e entrada. Terminal na central.']}}
+ brief:{body:'<p>Último contrato. A embaixada é um <strong>U ao redor de um pátio-jardim murado</strong>: você entra como público na seção consular, com balcões e fila de vistos; a ala oeste guarda arquivo e enfermaria; a ala leste, restrita, guarda servidores e o cofre. No centro, <strong>Elias Vane</strong>, o diretor que assinou cada contrato seu, e <strong>Vera Kross</strong>, que conhece seu rosto e cada disfarce que você já vestiu.</p><p>Elias brinda no salão diplomático, atravessa o átrio e desce pelo pátio até a portaria. Vera patrulha tudo: consular, salão, servidores, segurança leste e até a garagem separada. O cofre pede cartão — o passe fica na segurança leste, onde só guarda entra.</p><p>Quando os dois caírem, o carro diplomático na garagem separada sai sem revista. Dirija. E desta vez, não volte.</p>',
+  objectives:['Eliminar o Diretor Elias Vane.','Eliminar a Chefe de Segurança Vera Kross.','(Opcional) Pegar o arquivo completo no cofre diplomático.','(Oportunidade) Taça do brinde, lustre do átrio, nobreak dos servidores ou carro de Vera na garagem.','Fugir pelo carro diplomático na garagem separada.'],
+  targetDesc:'Elias: diretor do Diretório, gabinete, salão, átrio, pátio e portaria. Vera: chefe de segurança, patrulha a embaixada inteira e reconhece disfarces mais rápido que qualquer guarda.',
+  intel:['31 pessoas: público consular, diplomatas de gala, equipe técnica e a guarda mais pesada da campanha.','Cofre pede cartão da segurança leste. Servidores: só técnicos.','Uniformes: segurança, equipe consular, garçom e diplomata.','O pátio-jardim é o atalho vigiado entre as alas; câmeras em átrio, salão, pátio, servidores e cofre.']}}
 };
 
-/* ---- builder genérico ---- */
-const GEN={}; // n -> {zones,transit,npcDefs,bounds}
-function genPropSet(room,type,theme){
-  const r=GEN_ROOMS[room], cx=(r[0]+r[2])/2, cz=(r[1]+r[3])/2, w=r[2]-r[0], d=r[3]-r[1];
+/* ---- builder das plantas únicas (executa spec.layout) ---- */
+const GEN={}; // n -> {zones,transit,npcDefs,bounds,poolRect}
+function genPropSet(rect,kind,doors){
+  const r=rect, cx=(r[0]+r[2])/2, cz=(r[1]+r[3])/2, w=r[2]-r[0], d=r[3]-r[1];
   const M=(c,ro)=>new THREE.MeshStandardMaterial({color:c,roughness:ro===undefined?0.85:ro});
-  const table=(x,z,tw,td,mat)=>addBlock(x,z,tw||2.2,td||1.2,0.78,mat||MAT.wood);
-  const shelf=(x,z,vertical)=>addBlock(x,z,vertical?0.9:3.2,vertical?3.2:0.9,1.9,MAT.wood);
-  const plant=(x,z)=>{ const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.55,10),M(0xa8552f));
+  const nearDoor=(x,z,hw,hd)=>doors.some(dd=>Math.abs(dd[0]-x)<hw+1.55&&Math.abs(dd[1]-z)<hd+1.55);
+  const B=(x,z,bw,bd,h,mat)=>{ if(nearDoor(x,z,bw/2,bd/2))return null; return addBlock(x,z,bw,bd,h,mat); };
+  const V=(x,z,bw,bd,h,mat,y)=>box(bw,h,bd,mat,x,(y===undefined?h/2:y),z,null,false); // visual sem colisão
+  const table=(x,z,tw,td,mat)=>B(x,z,tw||2.2,td||1.2,0.78,mat||MAT.wood);
+  const chair=(x,z,mat)=>B(x,z,0.55,0.55,0.55,mat||MAT.red);
+  const shelf=(x,z,vertical)=>B(x,z,vertical?0.9:3.2,vertical?3.2:0.9,1.9,MAT.wood);
+  const plant=(x,z)=>{ if(nearDoor(x,z,0.4,0.4))return;
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.55,10),M(0xa8552f));
     pot.position.set(x,0.28,z); pot.castShadow=true; worldGroup.add(pot);
     colliders.push({x1:x-0.34,z1:z-0.34,x2:x+0.34,z2:z+0.34});
     const s=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),MAT.hedge); s.position.set(x,1.05,z); s.castShadow=true; worldGroup.add(s); };
-  const seats=(rows,cols,mat)=>{ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
-      const x=cx+(j-(cols-1)/2)*1.7; if(Math.abs(x-cx)<1.1)continue; // corredor central livre
-      addBlock(x,cz-2.6+i*1.7,0.95,0.8,0.62,mat||MAT.red); } };
-  const beds=()=>{ for(const bx of [r[0]+2.2,r[2]-2.2])for(const bz of [cz-2.6,cz+2.6]){
-      addBlock(bx,bz,2,2.9,0.62,M(0xe8e2d4,0.95)); box(2.04,0.16,1.8,M(0x7ab4c8,0.95),bx,0.66,bz+0.4,null,false);
-      box(0.7,0.18,0.5,M(0xffffff,0.95),bx,0.7,bz-1.1,null,false); } };
-  const barrels=()=>{ for(let i=0;i<6;i++){ const bx=r[0]+1.6+i*1.5; if(Math.abs(bx-cx)<1.6)continue;
-      const b=new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.52,1.15,13),MAT.wood);
-      b.position.set(bx,0.58,r[1]+1.1); b.castShadow=true; worldGroup.add(b);
-      colliders.push({x1:bx-0.52,z1:r[1]+0.58,x2:bx+0.52,z2:r[1]+1.62}); }
-    table(cx,cz+2.4,3,1.3); };
-  switch(type){
-    case 'stage': addBlock(cx-w/4-0.9,r[1]+2.2,w/2-2.4,3.4,0.55,M(0x4a2e22)); addBlock(cx+w/4+0.9,r[1]+2.2,w/2-2.4,3.4,0.55,M(0x4a2e22)); // palco com escada central livre
-      box(w-2,2.6,0.25,M(0x7a1626,0.95),cx,1.9,r[1]+0.45,null,false); // cortina
-      for(const sx of [cx-4,cx+4])box(0.5,1.1,0.5,MAT.gold,sx,1.1,r[1]+2.2,null,false);
-      plant(r[0]+1.4,r[3]-1.4); plant(r[2]-1.4,r[3]-1.4); break;
-    case 'seats': seats(4,7); break;
-    case 'boxes': for(const bx of [cx-3,cx+3]){ table(bx,cz,2,1.1,MAT.gold); addBlock(bx,cz+2.2,2.4,0.9,0.7,MAT.red); }
-      plant(r[0]+1.3,r[1]+1.3); break;
-    case 'dressing': shelf(r[0]+1.2,cz-3.4,true); shelf(r[2]-1.2,cz+3.4,true); table(cx,r[1]+1.6,3.4,1);
-      for(const mx of [cx-1.2,cx+1.2])box(0.9,1.3,0.08,MAT.glass,mx,1.7,r[1]+0.55,null,false); break;
-    case 'bar': addBlock(cx-4,r[1]+1.3,5.4,1.1,1.08,MAT.wood); table(cx-3.4,cz+2.4); table(cx+3.4,cz+2.4); break;
-    case 'reception': addBlock(cx,cz+1.8,5,1.2,1.05,MAT.marble); plant(r[0]+1.4,cz); plant(r[2]-1.4,cz); break;
-    case 'office': table(cx,cz-2.4,3.4,1.5); shelf(r[0]+1.2,cz-3.4,true); addBlock(r[2]-1.6,cz+2.6,1.6,1.4,1.7,MAT.wood);
-      box(0.55,0.4,0.08,MAT.dark,cx,1.05,cz-2.4,null,false); break;
-    case 'security': for(let i=0;i<3;i++)table(cx-3.4+i*3.4,r[1]+1.8,2.6,1.1,MAT.dark);
-      for(let i=0;i<3;i++)box(1.1,0.7,0.08,MAT.dark,cx-3.4+i*3.4,1.75,r[1]+0.55,null,false);
-      shelf(r[2]-1.2,r[1]+2.4,true); break;
-    case 'shelf': shelf(cx-4.2,r[1]+1.2); shelf(cx+4.2,r[3]-1.2); table(cx,cz,2.6,1.2); break;
-    case 'crates': for(const p of [[r[0]+1.8,r[1]+1.8],[r[2]-1.8,r[1]+1.8],[r[0]+1.8,r[3]-1.8],[r[2]-1.8,r[3]-1.8]])
-      addBlock(p[0],p[1],1.7,1.7,1.25,MAT.wood); table(cx,cz+2.6,2.6,1.1); break;
-    case 'beds': beds(); break;
-    case 'surgery': table(cx,cz,2.6,1.3,MAT.marble); addBlock(cx,r[1]+1.4,5,1,0.95,MAT.wallDark);
-      const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.42,12,9),new THREE.MeshBasicMaterial({color:0xfff2cc}));
-      lamp.position.set(cx,2.7,cz); worldGroup.add(lamp); shelf(r[2]-1.2,cz-3.4,true); break;
-    case 'lab': case 'pharmacy': table(cx-3,cz,3.4,1.3,MAT.marble); table(cx+3,cz,3.4,1.3,MAT.marble);
-      shelf(cx-4.2,r[1]+1.1); for(let i=0;i<5;i++)box(0.16,0.3,0.16,M([0x3a9ad9,0x22c55e,0xd94f30,0xf59e0b,0x8b5cf6][i],0.3),cx-4+i*2,1.0,cz,null,false); break;
-    case 'waiting': seats(3,6,M(0x5a7a8a)); plant(r[0]+1.4,r[1]+1.4); plant(r[2]-1.4,r[1]+1.4); break;
-    case 'cafe': for(const p of [[cx-3.6,cz-2.4],[cx+3.6,cz-2.4],[cx-3.6,cz+2.6],[cx+3.6,cz+2.6]])table(p[0],p[1],1.9,1.2);
-      addBlock(cx-4,r[1]+1.2,5.4,1,1.02,MAT.wood); break;
-    case 'sofa': addBlock(cx,cz-2.6,4.2,1.05,0.75,MAT.red); table(cx,cz-0.6,2.4,1.2);
-      addBlock(cx-4,cz+2.4,2.2,1,0.75,M(0x2e5a7a)); addBlock(cx+4,cz+2.4,2.2,1,0.75,M(0x2e5a7a)); plant(r[0]+1.4,r[3]-1.4); break;
-    case 'luggage': for(let i=0;i<6;i++){ const lx=r[0]+1.8+i*1.9; if(Math.abs(lx-cx)<1.7)continue; addBlock(lx,r[1]+1.5,1.4,1.1,0.95,M([0x6e4a26,0x33415c,0x7a2432][i%3])); }
-      table(cx,cz+2.6,3,1.2); break;
-    case 'platform': addBlock(cx-w/4-0.9,r[3]-1.6,w/2-2.4,1.6,0.5,MAT.dark); addBlock(cx+w/4+0.9,r[3]-1.6,w/2-2.4,1.6,0.5,MAT.dark); // borda da plataforma com passagem central
-      for(const bx of [cx-4,cx+4])addBlock(bx,cz,2.6,0.8,0.6,MAT.wood); plant(r[0]+1.4,r[1]+1.4); break;
-    case 'barrels': barrels(); break;
-    case 'tasting': table(cx,cz,5.2,1.7,MAT.wood); table(cx-4,cz+3,2.2,1.1); table(cx+4,cz+3,2.2,1.1);
-      for(let i=0;i<6;i++)box(0.12,0.34,0.12,M(0x1f4a2e,0.25),cx-2+i*0.8,1.0,cz,null,false); break;
-    case 'production': for(const tx of [cx-3.6,cx+3.6]){ const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,2.6,16),MAT.wallDark);
-        tank.position.set(tx,1.3,r[1]+2.2); tank.castShadow=true; worldGroup.add(tank);
-        colliders.push({x1:tx-1.25,z1:r[1]+0.95,x2:tx+1.25,z2:r[1]+3.45}); }
-      table(cx,cz+2.6,3,1.2); break;
-    case 'pool': { const water=new THREE.Mesh(new THREE.PlaneGeometry(10,8),MAT.water);
-        water.rotation.x=-Math.PI/2; water.position.set(cx,0.1,cz-1); worldGroup.add(water);
-        box(10.6,0.24,0.5,MAT.marble,cx,0.12,cz-5.2,null,false); box(10.6,0.24,0.5,MAT.marble,cx,0.12,cz+3.2,null,false);
-        for(const p of [[cx-6,cz+3.4],[cx+6,cz+3.4],[cx-6,cz-5.4],[cx+6,cz-5.4]])addBlock(p[0],p[1],1.7,0.8,0.55,M(0xe8e2d4,0.9));
+  const cyl=(x,z,rad,h,mat)=>{ if(nearDoor(x,z,rad,rad))return null;
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,h,14),mat);
+    m.position.set(x,h/2,z); m.castShadow=true; m.receiveShadow=true; worldGroup.add(m);
+    colliders.push({x1:x-rad,z1:z-rad,x2:x+rad,z2:z+rad}); return m; };
+  const bed=(x,z,blanket)=>{ if(!B(x,z,1.15,2.5,0.55,M(0xe8e2d4,0.95)))return;
+box(1.18,0.14,1.55,M(blanket||0x7ab4c8,0.95),x,0.62,z+0.4,null,false);
+    box(0.65,0.16,0.45,M(0xffffff,0.95),x,0.66,z-0.95,null,false); };
+  const monitor=(x,z)=>{ V(x,z,0.62,0.08,0.45,MAT.dark,1.55);
+    box(0.54,0.36,0.03,new THREE.MeshBasicMaterial({color:0x1d3a2e}),x,1.55,z+0.06,null,false);
+    box(0.4,0.05,0.03,new THREE.MeshBasicMaterial({color:0x3aff7a}),x,1.55,z+0.08,null,false); };
+  const counter=(x,z,cw,mat)=>B(x,z,cw,1.05,1.05,mat||MAT.marble);
+  const bottles=(x,z,n)=>{ for(let i=0;i<n;i++)V(x+(i-(n-1)/2)*0.42,z,0.13,0.13,0.36,M([0x1f4a2e,0x6e1423,0xd9a441][i%3],0.25),1.0); };
+  const L=r[0],R=r[2],T=r[1],Bo=r[3];
+  switch(kind){
+    case 'stage': // palco elevado, cortina ao fundo, coxias livres nas laterais
+      B(cx,T+2.6,Math.min(w-3,13),4.6,0.55,M(0x4a2e22));
+      V(cx,T+0.4,w-1.5,0.25,2.9,M(0x7a1626,0.95),1.95);
+      for(const sx of [L+1.1,R-1.1])V(sx,T+2.6,0.45,0.45,1.15,MAT.gold,0.58);
+      for(let i=0;i<5;i++)V(L+2+i*(w-4)/4,Bo-0.7,0.28,0.28,0.22,new THREE.MeshBasicMaterial({color:0xffe3ae}),0.35);
+      plant(L+1.2,Bo-1.2); plant(R-1.2,Bo-1.2); break;
+    case 'pit': // fosso: estantes de partitura e cadeiras dos músicos em fileira curva
+      for(let i=0;i<Math.floor(w/1.7);i++){ const x=L+1.2+i*1.7, z=cz+Math.sin(i*0.9)*0.35;
+        chair(x,z+0.45,MAT.dark); V(x,z-0.25,0.5,0.06,0.62,M(0x2a2a30),0.95); }
+      break;
+    case 'fanseats': { // plateia em leque: fileiras escalonadas, corredor central
+      const rows=Math.max(3,Math.floor(d/1.75));
+      for(let i=0;i<rows;i++){ const z=T+1.5+i*1.75, half=w/2-1.2-(rows-1-i)*0.55;
+        for(let x=cx-half;x<=cx+half;x+=1.35){ if(Math.abs(x-cx)<1.05)continue; B(x,z,0.95,0.8,0.62,MAT.red); } }
+      break; }
+    case 'seats': { const rows=Math.max(2,Math.floor(d/1.8));
+      for(let i=0;i<rows;i++)for(let x=L+1.6;x<R-1.2;x+=1.5){ if(Math.abs(x-cx)<1.05)continue; B(x,T+1.6+i*1.8,0.95,0.8,0.62,MAT.red); }
+      break; }
+    case 'boxes': for(const bx of [cx-w/4,cx+w/4]){ table(bx,cz-0.6,2,1.1,MAT.gold); chair(bx-0.6,cz+0.9); chair(bx+0.6,cz+0.9); }
+      V(cx,T+0.35,w-1,0.18,0.85,M(0x8e2f38,0.9),0.55); plant(L+1.2,Bo-1.2); break;
+    case 'dressing': shelf(L+1.1,cz,true); table(cx,T+1.15,Math.min(w-2.5,4.4),0.95);
+      for(let i=0;i<3;i++){ const mx=cx-1.5+i*1.5; V(mx,T+0.4,0.95,0.07,1.25,MAT.glass,1.75);
+        for(let b=0;b<4;b++)V(mx-0.42,T+0.48,0.09,0.09,0.09,new THREE.MeshBasicMaterial({color:0xffe3ae}),1.3+b*0.32); }
+      B(R-1.3,Bo-1.3,1.6,1.1,1.5,M(0x5c2440,0.95)); break; // arara de figurinos
+    case 'bar': counter(L+w*0.32,T+1.15,Math.min(w*0.55,6.5),MAT.wood); bottles(L+w*0.32,T+0.62,7);
+      for(let i=0;i<4;i++)chair(L+1.6+i*1.5,T+2.3,MAT.dark);
+      table(R-2.2,Bo-1.9,1.9,1.15); table(L+2.2,Bo-1.9,1.9,1.15); break;
+    case 'reception': counter(cx,cz+0.9,Math.min(w-3,6.5)); monitor(cx-1.6,cz+0.7); monitor(cx+1.6,cz+0.7);
+      plant(L+1.3,T+1.3); plant(R-1.3,T+1.3);
+      for(let i=0;i<3;i++)chair(L+1.8+i*1.4,Bo-1.3,M(0x5a7a8a)); break;
+    case 'triage': counter(L+2.6,cz,3.6); monitor(L+2.2,cz-0.3);
+      for(let i=0;i<4;i++)chair(R-1.5,T+1.8+i*1.35,M(0x5a7a8a));
+      B(cx+1,Bo-1.15,2.2,0.85,0.75,M(0xdfe6ea)); V(cx+1,Bo-1.15,0.7,0.5,0.1,M(0xc93d2e),0.85); // maca
+      plant(L+1.2,T+1.2); break;
+    case 'waiting': { const rows=Math.max(2,Math.floor(d/2.1));
+      for(let i=0;i<rows;i++)for(let x=L+1.7;x<R-1.3;x+=1.45){ if(Math.abs(x-cx)<1.1)continue; chair(x,T+1.7+i*2.05,M(0x5a7a8a)); }
+      V(cx,T+0.4,2.4,0.1,1.1,MAT.dark,2.0); plant(L+1.2,Bo-1.2); plant(R-1.2,Bo-1.2); break; }
+    case 'ward': { const n=Math.max(2,Math.floor(w/3.4));
+      for(let i=0;i<n;i++){ const x=L+2+i*(w-4)/Math.max(1,n-1);
+        bed(x,T+2.45,0x7ab4c8); if(d>10.5)bed(x,Bo-2.45,0x9fc4d8);
+        V(x+0.85,T+2.45,0.06,2.4,1.7,M(0xbfe0ea,0.95),1.15); // cortina entre leitos
+        monitor(x+0.8,T+1.1); }
+      if(d>9)counter(cx,cz,3.2,M(0xdfe6ea)); break; } // posto de enfermagem no meio
+    case 'icu': { const n=Math.max(2,Math.floor(w/4.2));
+      for(let i=0;i<n;i++){ const x=L+2.4+i*(w-4.8)/Math.max(1,n-1);
+        bed(x,cz,0x5a8ab0); monitor(x+1.05,cz-1.3);
+        cyl(x-1.05,cz-1.2,0.24,1.5,M(0x3a9ad9,0.4)); // cilindro de oxigênio
+        V(x,cz-1.75,1.7,0.5,0.85,M(0xe8ecec),0.95); }
+      break; }
+    case 'surgery': table(cx,cz,2.7,1.25,M(0xd8e8e4,0.35));
+      V(cx,cz-0.2,0.5,0.7,0.28,M(0x9fc4d8,0.9),0.95);
+      { const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.46,12,9),new THREE.MeshBasicMaterial({color:0xfff2cc}));
+        lamp.position.set(cx,2.72,cz); worldGroup.add(lamp);
+        V(cx,cz,0.09,0.09,0.65,MAT.dark,3.15); }
+      counter(L+2.4,T+1.05,4.2,M(0xc8d8dc)); shelf(R-1.05,cz,true);
+      cyl(R-1.7,Bo-1.5,0.26,1.55,M(0x22c55e,0.4)); cyl(R-2.5,Bo-1.5,0.26,1.55,M(0x3a9ad9,0.4));
+      B(L+1.7,Bo-1.4,1.7,1,0.9,M(0xe8ecec)); break;
+    case 'pharmacy': for(let i=0;i<3;i++)shelf(L+2.2+i*3.1,T+1.05);
+      for(let i=0;i<12;i++)V(L+1.4+(i%6)*1.05,T+1.05,0.3,0.3,0.42,M([0xffffff,0x3a9ad9,0x22c55e,0xf59e0b][i%4],0.7),1.15+Math.floor(i/6)*0.55);
+      counter(cx,Bo-1.7,Math.min(w-3,6)); break;
+    case 'lab': table(L+w*0.28,cz,Math.min(w*0.42,5),1.35,MAT.marble); table(R-w*0.28,cz,Math.min(w*0.42,5),1.35,MAT.marble);
+      for(let i=0;i<7;i++)V(L+1.6+i*(w-3.2)/6,cz-0.35,0.15,0.15,0.34,M([0x3a9ad9,0x22c55e,0xd94f30,0xf59e0b,0x8b5cf6][i%5],0.3),1.0);
+      shelf(cx,T+1.0); monitor(R-1.8,Bo-1.5); break;
+    case 'xray': B(cx,cz,2.9,1.25,0.72,M(0xdfe6ea)); // mesa do tomógrafo
+      { const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.3,10,22),M(0xeef2f2,0.4));
+        ring.position.set(cx+0.7,1.35,cz); ring.rotation.y=Math.PI/2; ring.castShadow=true; worldGroup.add(ring); }
+      counter(L+2.2,T+1.05,3.6,M(0xc8d8dc)); monitor(L+2,T+0.75); shelf(R-1.05,Bo-2.2,true); break;
+    case 'consult': table(cx-0.8,T+1.9,3.1,1.35); monitor(cx-1.5,T+1.7);
+      chair(cx-0.8,T+3.1,MAT.dark); chair(cx+1.7,T+1.9,M(0x5a7a8a));
+      bed(R-1.35,Bo-2.2,0xd8e4ea); shelf(L+1.05,Bo-2.2,true); plant(R-1.2,T+1.2); break;
+    case 'ambulance': { // viatura estacionada no pátio
+      B(cx,cz,2.5,6.2,1.55,M(0xf2f4f6,0.35)); V(cx,cz+2.2,2.3,1.7,0.85,M(0xd8e8f2,0.25),1.85);
+      V(cx-1.27,cz-0.6,0.06,3.6,0.5,M(0xc93d2e,0.6),1.05); V(cx+1.27,cz-0.6,0.06,3.6,0.5,M(0xc93d2e,0.6),1.05);
+      V(cx,cz-3.14,0.85,0.06,0.85,M(0xc93d2e,0.6),1.35);
+      for(const p of [[-1.1,-2.2],[1.1,-2.2],[-1.1,2.3],[1.1,2.3]])cyl(cx+p[0],cz+p[1],0.36,0.36,MAT.dark);
+      break; }
+    case 'locker': for(let i=0;i<Math.floor(w/1.15);i++)B(L+1+i*1.15,T+0.75,1.02,0.75,1.95,M(0x8aa4b4,0.5));
+      table(cx,cz+1.2,3.2,0.85,MAT.wood); break;
+    case 'office': table(cx,cz-1.6,3.4,1.45); monitor(cx-0.7,cz-1.8); chair(cx,cz-0.35,MAT.dark);
+      chair(cx-1.3,cz+0.9,M(0x5a6b7a)); chair(cx+1.3,cz+0.9,M(0x5a6b7a));
+      shelf(L+1.05,Bo-2.1,true); plant(R-1.2,T+1.2); break;
+    case 'conference': table(cx,cz,Math.min(w-3,7),2.1);
+      for(let i=0;i<5;i++){ chair(cx-2.6+i*1.3,cz-1.75,MAT.dark); chair(cx-2.6+i*1.3,cz+1.75,MAT.dark); }
+      V(cx,T+0.4,3,0.1,1.5,MAT.dark,1.95); break;
+    case 'security': for(let i=0;i<3;i++){ table(L+2.3+i*(w-4.6)/2,T+1.7,2.7,1.05,MAT.dark); monitor(L+2.3+i*(w-4.6)/2,T+1.25); }
+      shelf(R-1.05,Bo-2.1,true); chair(cx,cz+0.8,MAT.dark); break;
+    case 'server': { const n=Math.max(3,Math.floor(w/2.6));
+      for(let i=0;i<n;i++){ const x=L+1.9+i*(w-3.8)/Math.max(1,n-1);
+        B(x,T+2.1,1.5,2.7,2.2,MAT.dark); B(x,Bo-2.1,1.5,2.7,2.2,MAT.dark);
+        V(x,T+3.48,0.95,0.05,0.14,new THREE.MeshBasicMaterial({color:i%2?0x3aff7a:0x3a9ad9}),1.75);
+        V(x,Bo-3.48,0.95,0.05,0.14,new THREE.MeshBasicMaterial({color:i%2?0x3a9ad9:0x3aff7a}),1.45); }
+      break; }
+    case 'vault': B(cx,T+1.7,3.6,1.7,2.25,MAT.dark);
+      { const wheel=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.06,9,20),MAT.gold);
+        wheel.position.set(cx,1.3,T+2.6); worldGroup.add(wheel); }
+      if(w>5.5){ shelf(L+1.05,cz+1.6,true); shelf(R-1.05,cz+1.6,true); }
+      if(w>6)table(cx,Bo-1.7,2.8,1.15); break;
+    case 'garage': for(const p of [[cx-w/4,cz],[cx+w/4,cz]]){ B(p[0],p[1],2.05,4.4,0.62,M(0x14161c,0.3));
+        V(p[0],p[1]-0.25,1.75,2.1,0.52,M(0x1d2129,0.25),0.9); }
+      shelf(L+2.4,T+1.0); B(R-1.7,Bo-1.4,1.9,1.1,1.05,MAT.wood); break;
+    case 'shelf': shelf(L+w*0.27,T+1.05); shelf(R-w*0.27,Bo-1.05); table(cx,cz,2.6,1.15);
+      for(let i=0;i<8;i++)V(L+1.6+i*(w-3.2)/7,T+1.05,0.24,0.34,0.5,M([0x7a2432,0x2e5a7a,0x4a7a52,0xd9a441][i%4],0.8),1.35); break;
+    case 'crates': for(const p of [[L+1.8,T+1.8],[R-1.8,T+1.8],[L+1.8,Bo-1.8],[R-1.8,Bo-1.8],[cx,Bo-1.6]])
+        B(p[0],p[1],1.7,1.7,1.25,MAT.wood);
+      table(cx,cz+1.8,2.6,1.1); break;
+    case 'cafe': { const pts=[[L+2.6,T+2.5],[R-2.6,T+2.5],[L+2.6,Bo-2.4],[R-2.6,Bo-2.4]];
+      if(w>10&&d>9)pts.push([cx,cz+0.6]);
+      for(const p of pts){ table(p[0],p[1],1.85,1.15); chair(p[0]-1.25,p[1],M(0x8a6a4a)); chair(p[0]+1.25,p[1],M(0x8a6a4a)); }
+      counter(L+w*0.3,T+1.05,Math.min(w*0.5,6),MAT.wood); bottles(L+w*0.3,T+0.6,6); break; }
+    case 'kitchen':
+      for(let i=0;i<3;i++)B(L+1.0,T+2+i*(d-4)/2,1.15,2.1,0.95,MAT.dark);
+      for(let i=0;i<3;i++)B(R-1.0,T+2+i*(d-4)/2,1.15,2.1,0.95,MAT.dark);
+      table(cx,cz,2.7,1.5,MAT.marble);
+      for(let i=0;i<4;i++)cyl(cx-0.9+i*0.6,cz-0.3,0.21,0.3,M(0xb8c0c8,0.35));
+      B(cx,Bo-1.15,3.4,1.1,1.9,M(0xc8d0d8,0.4)); break; // geladeira industrial
+    case 'sofa': B(cx,T+1.55,Math.min(4.3,w-2.4),1.05,0.78,MAT.red); table(cx,T+3.1,2.4,1.15);
+      if(w>9){ B(L+1.9,Bo-1.9,2.3,1,0.75,M(0x2e5a7a)); B(R-1.9,Bo-1.9,2.3,1,0.75,M(0x2e5a7a)); }
+      V(cx,Bo-0.4,2.6,0.12,1.35,MAT.dark,1.8); plant(L+1.2,Bo-1.2); plant(R-1.2,T+1.2); break;
+    case 'beds': { const n=Math.max(1,Math.floor(w/4.4));
+      for(let i=0;i<n;i++){ const x=n===1?cx:L+2.6+i*(w-5.2)/Math.max(1,n-1); bed(x,cz,0xb9a888); }
+      B(R-1.5,T+1.4,1.9,1.2,1.55,MAT.wood); table(L+2.1,Bo-1.6,2.2,1.1); plant(L+1.2,T+1.2); break; }
+    case 'cabin': if(d<5.5){ // cabine de trem estreita: beliche e sofá nas paredes, corredor livre
+        B(L+2.6,T+0.85,4.6,1.1,0.62,M(0xe8e2d4,0.95)); box(4.65,0.14,0.95,M(0x6e2e3a,0.95),L+2.6,0.7,T+0.85,null,false);
+        B(R-2.6,Bo-0.8,4.2,1.0,0.75,M(0x2e5a7a)); table(cx,Bo-0.8,1.9,0.95);
+        B(R-0.85,T+0.85,1.1,1.1,1.9,MAT.wood);
+      } else { bed(cx-w/4,cz,0x6e2e3a); B(cx+w/4,cz-1.2,2.5,1,0.75,M(0x2e5a7a));
+        table(cx+w/4,cz+1.1,1.9,1.05); B(R-1.25,T+1.3,1.6,1.1,1.9,MAT.wood); plant(L+1.1,Bo-1.1); } break;
+    case 'platform': // plataforma: bancos, painel de horários, faixa amarela
+      for(let x=L+2.5;x<R-2;x+=5.2)B(x,cz-0.6,2.7,0.8,0.6,MAT.wood);
+      V(cx,T+0.45,4.4,0.12,1.25,MAT.dark,2.15);
+      for(let i=0;i<4;i++)V(cx-1.65+i*1.1,T+0.53,0.85,0.04,0.16,new THREE.MeshBasicMaterial({color:0xf2d13c}),2.35-i*0.27);
+      for(let x=L+1.5;x<R-1;x+=3)V(x,Bo-0.85,2.2,0.32,0.04,M(0xf2d13c,0.8),0.07);
+      plant(L+1.3,T+1.3); plant(R-1.3,T+1.3); break;
+    case 'traincar': { // vagão: fileiras de poltronas com corredor lateral
+      const horiz=w>=d;
+      if(horiz){ for(let x=L+1.7;x<R-1.3;x+=1.55){ B(x,T+1.15,1.05,0.95,0.72,M(0x6e2e3a,0.9)); B(x,Bo-1.15,1.05,0.95,0.72,M(0x6e2e3a,0.9)); } }
+      else { for(let z=T+1.7;z<Bo-1.3;z+=1.55){ B(L+1.15,z,0.95,1.05,0.72,M(0x6e2e3a,0.9)); B(R-1.15,z,0.95,1.05,0.72,M(0x6e2e3a,0.9)); } }
+      break; }
+    case 'diningcar': { const horiz=w>=d;
+      if(horiz){ for(let x=L+2.2;x<R-1.8;x+=3.1){ table(x,T+0.85,2.1,0.95); table(x,Bo-0.85,2.1,0.95);
+        if(d>5.5){ chair(x-0.65,T+1.95,M(0x8a6a4a)); chair(x+0.65,Bo-1.95,M(0x8a6a4a)); } } }
+      else { for(let z=T+2.2;z<Bo-1.8;z+=3.1){ table(L+0.85,z,0.95,2.1); table(R-0.85,z,0.95,2.1); } }
+      bottles(cx,T+0.85,5); break; }
+    case 'luggage': for(let i=0;i<Math.floor(w/1.9);i++){ const x=L+1.6+i*1.9;
+        B(x,T+1.35,1.45,1.15,0.95,M([0x6e4a26,0x33415c,0x7a2432,0x4a7a52][i%4])); }
+      for(let i=0;i<3;i++)B(L+2+i*2.3,Bo-1.5,1.5,1.05,0.8,M([0x33415c,0x6e4a26,0x7a2432][i]));
+      table(cx,cz+0.8,3,1.15); break;
+    case 'barrels': { const rows=Math.max(2,Math.floor(d/2.6));
+      for(let j=0;j<rows;j++){ const z=T+1.7+j*(d-3.4)/Math.max(1,rows-1);
+        for(let x=L+1.7;x<R-1.3;x+=1.65){ if(Math.abs(x-cx)<1.55&&j===Math.floor(rows/2))continue;
+          const b=cyl(x,z,0.55,1.18,MAT.wood); if(b)V(x,z,1.16,1.16,0.1,M(0x4a3421,0.7),0.6); } }
+      break; }
+    case 'tasting': table(cx,cz,Math.min(w-3.5,7),1.8); bottles(cx,cz-0.4,8);
+      for(let i=0;i<5;i++){ chair(cx-2.6+i*1.3,cz-1.8,M(0x8a6a4a)); chair(cx-2.6+i*1.3,cz+1.8,M(0x8a6a4a)); }
+      shelf(L+2.6,T+1.0); shelf(R-2.6,T+1.0); break;
+    case 'production': { const n=Math.max(2,Math.floor(w/4.6));
+      for(let i=0;i<n;i++){ const x=L+2.7+i*(w-5.4)/Math.max(1,n-1);
+        cyl(x,T+2.5,1.3,2.75,M(0xb8c4cc,0.32)); V(x,T+2.5,0.5,0.5,0.5,MAT.dark,3.0); }
+      B(cx,Bo-1.7,4.6,1.7,1.25,M(0x8a8f7a,0.6)); // prensa
+      table(cx,cz+1.4,3,1.15); break; }
+    case 'pool': { // piscina: água, borda, espreguiçadeiras, guarda-sóis, boias
+      const water=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(2,w-3.4),Math.max(2,d-3.4)),MAT.water);
+      water.rotation.x=-Math.PI/2; water.position.set(cx,0.12,cz); worldGroup.add(water);
+      V(cx,T+1.55,w-2.6,0.45,0.26,MAT.marble,0.14); V(cx,Bo-1.55,w-2.6,0.45,0.26,MAT.marble,0.14);
+      V(L+1.55,cz,0.45,d-2.6,0.26,MAT.marble,0.14); V(R-1.55,cz,0.45,d-2.6,0.26,MAT.marble,0.14);
+      for(const p of [[L+1.1,T+1.1],[R-1.1,T+1.1],[L+1.1,Bo-1.1],[R-1.1,Bo-1.1]]){
+        B(p[0],p[1],1.75,0.82,0.52,M(0xe8e2d4,0.9));
+        const um=new THREE.Mesh(new THREE.ConeGeometry(1.15,0.5,10),M(0xe8436a,0.85));
+        um.position.set(p[0],2.05,p[1]); um.castShadow=true; worldGroup.add(um);
+        V(p[0],p[1],0.07,0.07,1.9,MAT.dark,0.95); }
+      for(const p of [[cx-2,cz-1],[cx+2.4,cz+1.2]]){ const ring=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.15,9,18),M(0xf59e0b,0.55));
+        ring.rotation.x=Math.PI/2; ring.position.set(p[0],0.2,p[1]); worldGroup.add(ring); }
+      break; }
+    case 'deck': for(const p of [[L+2,T+1.8],[R-2,T+1.8],[L+2,Bo-1.8],[R-2,Bo-1.8]])B(p[0],p[1],1.75,0.82,0.52,M(0xe8e2d4,0.9));
+      if(Math.min(w,d)>6.5)table(cx,cz,2.3,1.15);
+      if(w>9){ plant(L+1.2,cz); plant(R-1.2,cz); }
+      V(cx,T+0.35,w-1.5,0.14,0.75,M(0x8aa4b4,0.4),0.62); break; // guarda-corpo
+    case 'spa': { const water=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(2,w-4.5),Math.max(2,d-4)),MAT.water);
+        water.rotation.x=-Math.PI/2; water.position.set(cx-0.6,0.12,cz); worldGroup.add(water);
+        B(R-1.6,T+2.1,2.1,3.1,2.15,MAT.wood); // sauna de madeira
+        V(R-1.6,T+2.1,1.2,0.08,1.5,MAT.glass,1.25);
+        for(const p of [[L+1.8,Bo-1.6],[cx,Bo-1.6]])B(p[0],p[1],1.75,0.82,0.52,M(0xe8e2d4,0.9));
         break; }
-    case 'deck': for(const p of [[cx-3.6,cz-2.4],[cx+3.6,cz+2.6]])addBlock(p[0],p[1],1.7,0.8,0.55,M(0xe8e2d4,0.9));
-      plant(r[0]+1.4,r[1]+1.4); table(cx,cz+2.8,2.2,1.1); break;
-    case 'spa': { const water=new THREE.Mesh(new THREE.PlaneGeometry(7,5),MAT.water);
-        water.rotation.x=-Math.PI/2; water.position.set(cx,0.1,cz-1.4); worldGroup.add(water);
-        for(const p of [[cx-4.6,cz+3],[cx+4.6,cz+3]])addBlock(p[0],p[1],1.7,0.8,0.55,M(0xe8e2d4,0.9));
-        addBlock(r[2]-1.5,r[1]+1.8,2,2.4,2.1,MAT.wood); break; }
-    case 'fireplace': addBlock(cx-3.8,r[1]+1.1,4.4,1.3,1.7,M(0x8a5a4a));
-      const fire=new THREE.PointLight(0xff8a3a,1.3,13); fire.position.set(cx-3.8,1.2,r[1]+2.2); worldGroup.add(fire);
-      box(1.6,0.9,0.3,new THREE.MeshBasicMaterial({color:0xff9a3a}),cx-3.8,0.75,r[1]+1.8,null,false);
-      addBlock(cx-3.6,cz+1,2.6,1,0.75,MAT.red); addBlock(cx+3.6,cz+1,2.6,1,0.75,MAT.red); table(cx,cz+2.8,3,1.2); break;
-    case 'ski': for(let i=0;i<5;i++){ const sk=box(0.09,1.7,0.03,M([0xd94f30,0x2e6f8e,0xf59e0b,0x22c55e,0x8b5cf6][i],0.4),r[0]+1.6+i*0.5,0.85,r[1]+0.7,null,false); sk.rotation.x=0.22; }
-      shelf(cx-4.2,r[3]-1.1); table(cx+3,cz,2.4,1.1); break;
-    case 'conference': table(cx,cz,6.4,2.2,MAT.wood); seats(1,5,MAT.dark); break;
-    case 'server': for(let i=0;i<4;i++)addBlock(r[0]+2+i*3.1,cz-1.8,1.5,2.6,2.2,MAT.dark);
-      for(let i=0;i<4;i++)box(0.9,0.12,0.06,new THREE.MeshBasicMaterial({color:i%2?0x3aff7a:0x3a9ad9}),r[0]+2+i*3.1,1.7,cz-0.45,null,false);
-      table(cx,cz+3,3,1.1,MAT.dark); break;
-    case 'vault': addBlock(cx,r[1]+1.8,3.4,1.6,2.2,MAT.dark);
-      const wheel=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.06,9,20),MAT.gold);
-      wheel.position.set(cx,1.25,r[1]+2.65); worldGroup.add(wheel); shelf(r[0]+1.2,cz+3.4,true); shelf(r[2]-1.2,cz+3.4,true); break;
-    case 'garage': for(const p of [[cx-3.4,cz],[cx+3.4,cz]]){ addBlock(p[0],p[1],2,4.2,0.62,M(0x14161c,0.3));
-        box(1.7,0.52,2.1,M(0x1d2129,0.25),p[0],0.88,p[1]-0.2,null,false); }
-      shelf(cx-4.2,r[1]+1.1); break;
-    default: table(cx-3.4,cz-2.2); table(cx+3.4,cz+2.4); plant(r[0]+1.4,r[3]-1.4); plant(r[2]-1.4,r[1]+1.4);
+    case 'fireplace': B(cx,T+1.05,4.8,1.35,1.85,M(0x8a5a4a));
+      { const fire=new THREE.PointLight(0xff8a3a,1.35,14); fire.position.set(cx,1.25,T+2.3); worldGroup.add(fire); }
+      V(cx,T+1.78,1.8,0.3,0.95,new THREE.MeshBasicMaterial({color:0xff9a3a}),0.78);
+      B(cx-3.4,cz+1.1,2.7,1.05,0.78,MAT.red); B(cx+3.4,cz+1.1,2.7,1.05,0.78,MAT.red);
+      table(cx,cz+1.2,2.7,1.2); B(cx,Bo-1.7,4.6,1.15,0.78,MAT.wood);
+      for(let i=0;i<6;i++)chair(cx-2.5+i*1.0,Bo-3.1,M(0x8a6a4a)); break;
+    case 'ski': for(let i=0;i<7;i++){ const sk=box(0.1,1.75,0.04,M([0xd94f30,0x2e6f8e,0xf59e0b,0x22c55e,0x8b5cf6][i%5],0.4),L+1.4+i*0.55,0.88,T+0.75,null,false); sk.rotation.x=0.2; }
+      shelf(R-2.7,T+1.05); table(cx+1.5,cz+1.2,2.5,1.1);
+      for(let i=0;i<4;i++)B(L+1.6+i*1.5,Bo-1.25,1.25,0.95,0.85,M([0xd94f30,0x2e6f8e,0xf59e0b,0x33415c][i])); break;
+    case 'tables': default:
+      table(L+w*0.27,cz-1.4); table(R-w*0.27,cz+1.6); plant(L+1.25,Bo-1.25); plant(R-1.25,T+1.25);
+      chair(L+w*0.27,cz-2.7,M(0x8a6a4a)); chair(R-w*0.27,cz+2.9,M(0x8a6a4a)); break;
   }
 }
-function genExterior(spec){
-  const M=(c,ro)=>new THREE.MeshStandardMaterial({color:c,roughness:ro===undefined?0.9:ro});
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(96,58),M(spec.ground,1));
-  ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.03,-1); ground.receiveShadow=true; worldGroup.add(ground);
-  floorSlab(-42,12,42,22, spec.exterior==='snow'?0xeef2f6:spec.exterior==='yacht'?0x2a7aa8:0x6f6a5e,0.03);
-  floorSlab(-42,-24,42,-20, spec.exterior==='snow'?0xe8eef4:spec.exterior==='yacht'?0x1f6f9a:0x5f6a52,0.03);
-  floorSlab(-34,-20,34,12,0xb9a888,0.045); // base do prédio
-  // perímetro fechado (cerca/parede externa do terreno)
-  const fence=M(0x4b545f,0.6);
-  addWall(0,22,84,0.4,fence,2.3); addWall(0,-24,84,0.4,fence,2.3);
-  addWall(-42,-1,0.4,46,fence,2.3); addWall(42,-1,0.4,46,fence,2.3);
-  const tree=(x,z,snow)=>{ box(0.35,2.3,0.35,MAT.wood,x,1.15,z);
-    const s=new THREE.Mesh(new THREE.ConeGeometry(1.5,3.4,10),snow?M(0x2e5a44):MAT.hedge);
-    s.position.set(x,3.6,z); s.castShadow=true; worldGroup.add(s);
-    if(snow){ const cap=new THREE.Mesh(new THREE.ConeGeometry(0.9,1.6,10),M(0xffffff,0.95)); cap.position.set(x,4.9,z); worldGroup.add(cap); }
+function genExteriorProps(n,spec){
+  const b=spec.layout.bounds, M=(c,ro)=>new THREE.MeshStandardMaterial({color:c,roughness:ro===undefined?0.9:ro});
+  const keep=[spec.layout.spawn,[spec.extract.x,spec.extract.z]];
+  const far=(x,z)=>keep.every(p=>Math.hypot(p[0]-x,p[1]-z)>3.4);
+  const tree=(x,z,snow)=>{ if(!far(x,z))return; box(0.35,2.3,0.35,MAT.wood,x,1.15,z);
+    const s=new THREE.Mesh(new THREE.ConeGeometry(1.55,3.5,10),snow?M(0x2e5a44):MAT.hedge);
+    s.position.set(x,3.65,z); s.castShadow=true; worldGroup.add(s);
+    if(snow){ const cap=new THREE.Mesh(new THREE.ConeGeometry(0.92,1.65,10),M(0xffffff,0.95)); cap.position.set(x,4.95,z); worldGroup.add(cap); }
     colliders.push({x1:x-0.4,z1:z-0.4,x2:x+0.4,z2:z+0.4}); };
-  const lamp=(x,z)=>{ addBlock(x,z,0.24,0.24,2.8,MAT.dark);
-    const b=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),new THREE.MeshBasicMaterial({color:0xffe3ae}));
-    b.position.set(x,2.95,z); worldGroup.add(b);
-    const pl=new THREE.PointLight(0xffd9a0,0.45,11); pl.position.set(x,2.9,z); worldGroup.add(pl); };
-  for(const p of [[-38,16],[38,16],[-38,-22],[38,-22],[0,20]])lamp(p[0],p[1]);
-  if(spec.exterior==='vineyard'){
-    for(let row=0;row<4;row++)for(let i=0;i<9;i++){ const x=-36+i*9; if(Math.abs(x)<5)continue;
-      const z=14.5+row*1.9; box(0.14,1.5,0.14,MAT.wood,x,0.75,z,null,false);
-      const vine=new THREE.Mesh(new THREE.SphereGeometry(0.85,9,7),MAT.hedge);
-      vine.scale.set(1.5,0.75,0.7); vine.position.set(x,1.35,z); vine.castShadow=true; worldGroup.add(vine);
-      colliders.push({x1:x-0.9,z1:z-0.45,x2:x+0.9,z2:z+0.45}); }
-    tree(-38,18); tree(38,18); tree(-38,-22); tree(38,-22);
-  } else if(spec.exterior==='snow'){
-    for(const p of [[-38,15],[-30,19],[30,19],[38,15],[-38,-22],[38,-22],[-14,20],[14,20]])tree(p[0],p[1],true);
-    for(const p of [[-20,17],[20,17],[-8,-22.5],[16,-22.5]]){ const s=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),M(0xffffff,0.95));
-      s.scale.y=0.55; s.position.set(p[0],0.25,p[1]); worldGroup.add(s); }
-  } else if(spec.exterior==='yacht'){
-    // casco e doca: água em volta, convés de madeira ao sul
-    floorSlab(-42,12,42,22,0x9a7a5a,0.06);
-    for(const p of [[-36,17],[36,17],[-36,-22],[36,-22]])lamp(p[0],p[1]);
-    addBlock(26,-22.2,3.4,1.8,0.7,M(0xe8436a,0.6)); // bote salva-vidas (fuga)
-  } else if(spec.exterior==='station'){
-    for(let x=-40;x<=40;x+=5)box(2.4,0.04,0.3,M(0xf2d13c,0.8),x,0.06,18.5,null,false);
-    addBlock(-38,17,4.6,2,0.65,M(0x14161c,0.3)); box(2.4,0.55,1.8,M(0x1d2129,0.25),-38,0.9,17,null,false); // carro de fuga
-    tree(-38,-22); tree(38,-22);
-  } else if(spec.exterior==='embassy'){
-    for(const p of [[-36,15],[36,15],[-36,-22],[36,-22],[-20,19],[20,19]])tree(p[0],p[1]);
-    addBlock(-14,19.5,4.6,2,0.65,M(0x0e1014,0.25)); box(2.4,0.55,1.8,M(0x1d2129,0.2),-14,0.9,19.5,null,false); // carro diplomático
-    box(0.12,5.5,0.12,MAT.dark,0,2.75,16,null,false);
-    box(1.7,1,0.05,M(0x2e5a7a,0.85),0.9,5,16,null,false); // bandeira
-  } else {
-    for(const p of [[-38,15],[38,15],[-38,-22],[38,-22]])tree(p[0],p[1]);
-    addBlock(14,19.5,4.6,2,0.65,M(0x2e3a2a,0.35)); box(2.4,0.55,1.8,M(0x1d2129,0.25),14,0.9,19.5,null,false);
+  const lamp=(x,z)=>{ if(!far(x,z))return; addBlock(x,z,0.24,0.24,2.85,MAT.dark);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),new THREE.MeshBasicMaterial({color:0xffe3ae}));
+    bulb.position.set(x,3.0,z); worldGroup.add(bulb);
+    const pl=new THREE.PointLight(0xffd9a0,0.42,11); pl.position.set(x,2.95,z); worldGroup.add(pl); };
+  const car=(x,z,color,vert)=>{ if(!far(x,z))return;
+    addBlock(x,z,vert?2:4.5,vert?4.5:2,0.65,M(color,0.3));
+    box(vert?1.7:2.35,0.52,vert?2.35:1.7,M(0x1d2129,0.22),x,0.9,z,null,false); };
+  const cx=(b.x1+b.x2)/2;
+  if(n===3){ // marquise do teatro, cartazes, fila com cordão
+    box(13,0.35,2.6,M(0x7a1626,0.7),cx-3,3.15,b.z2-5.4,null,false);
+    for(let i=0;i<7;i++)box(0.28,0.28,0.1,new THREE.MeshBasicMaterial({color:0xffe3ae}),cx-8.6+i*1.85,3.0,b.z2-4.15,null,false);
+    for(const px of [b.x1+4,b.x2-5]){ box(1.7,2.5,0.14,M(0x8e2f5a,0.85),px,1.55,b.z2-5.2,null,false);
+      box(1.3,0.7,0.05,M(0xf2ead8,0.9),px,2.25,b.z2-5.1,null,false); }
+    for(let i=0;i<5;i++)addBlock(cx-8+i*3.4,b.z2-2.6,0.22,0.22,0.95,MAT.gold);
+    tree(b.x1+2.5,b.z1+2.5); tree(b.x2-2.5,b.z1+2.5); lamp(b.x1+3,b.z2-2); lamp(b.x2-3,b.z2-2);
+  } else if(n===5){ // pátio de ambulâncias, cruz, vagas
+    box(2.6,0.7,0.18,M(0xc93d2e,0.7),cx+6,4.35,b.z2-6.2,null,false);
+    box(0.7,2.6,0.18,M(0xc93d2e,0.7),cx+6,4.35,b.z2-6.2,null,false);
+    for(let i=0;i<6;i++)box(0.28,0.04,3.4,M(0xffffff,0.8),b.x1+5+i*4.6,0.07,b.z2-2.2,null,false);
+    car(b.x2-5,b.z2-3,0x33415c); car(b.x1+5,b.z1+3,0x8a8f9a);
+    tree(b.x1+2.5,b.z2-2.5); lamp(cx,b.z2-2); lamp(b.x2-3,b.z1+3);
+  } else if(n===6){ // trilhos com dormentes, poste de catenária, relógio da estação
+    for(const rz of [b.z1+3.2,b.z1+5.1])box(b.x2-b.x1-3,0.09,0.16,M(0x9aa4ae,0.35),cx,0.12,rz,null,false);
+    for(let x=b.x1+3;x<b.x2-2;x+=2.2)box(0.5,0.07,2.6,M(0x4a3421,0.95),x,0.06,b.z1+4.15,null,false);
+    for(const px of [b.x1+9,cx,b.x2-9]){ addBlock(px,b.z1+6.6,0.26,0.26,4.6,MAT.dark);
+      box(2.6,0.14,0.14,MAT.dark,px,4.45,b.z1+5.4,null,false); }
+    addBlock(cx+11,b.z2-3.2,0.3,0.3,3.6,MAT.dark);
+    { const clock=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,0.16,20),M(0xf4f1e8,0.5));
+      clock.rotation.x=Math.PI/2; clock.position.set(cx+11,3.9,b.z2-3.2); worldGroup.add(clock); }
+    car(b.x1+5,b.z2-3.4,0x14161c); lamp(b.x1+3,b.z2-2); lamp(b.x2-3,b.z2-2);
+  } else if(n===7){ // vinhedos em fileiras inclinadas, barris no pátio, trator
+    const vineRows=[];
+    for(let row=0;row<4;row++)for(let i=0;i<8;i++)vineRows.push([-14+i*6.2+row*1.4,-26.5+row*3.4]); // vinhedo norte
+    for(let row=0;row<4;row++)for(let i=0;i<4;i++)vineRows.push([20+i*6.2+row*1.2,21+row*3.4]); // vinhedo sul
+    for(const [x,z] of vineRows){
+      if(!far(x,z))continue;
+      box(0.14,1.5,0.14,MAT.wood,x,0.75,z,null,false);
+      const vine=new THREE.Mesh(new THREE.SphereGeometry(0.88,9,7),MAT.hedge);
+      vine.scale.set(1.55,0.75,0.72); vine.position.set(x,1.38,z); vine.castShadow=true; worldGroup.add(vine);
+      colliders.push({x1:x-0.95,z1:z-0.45,x2:x+0.95,z2:z+0.45}); }
+    for(const p of [[27,-1],[28.8,-1],[31,8]]){
+      const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.56,0.56,1.2,13),MAT.wood);
+      bar.position.set(p[0],0.6,p[1]); bar.castShadow=true; worldGroup.add(bar);
+      colliders.push({x1:p[0]-0.56,z1:p[1]-0.56,x2:p[0]+0.56,z2:p[1]+0.56}); }
+    if(far(-24,27.5)){ addBlock(-24,27.5,2.1,3.6,1.15,M(0x3a6b30,0.55));
+      box(1.7,1.15,1.6,M(0x2c2118,0.4),-24,1.7,26.8,null,false); } // trator no celeiro
+    tree(-42,-12); tree(40,20); lamp(-20,24); lamp(38,0);
+  } else if(n===8){ // mar, guarda-corpo do convés, boias salva-vidas, mastro
+    for(let x=b.x1+2;x<b.x2-1;x+=3.2){ box(0.09,0.95,0.09,M(0xd8e4ea,0.4),x,0.5,b.z1+0.55,null,false);
+      box(0.09,0.95,0.09,M(0xd8e4ea,0.4),x,0.5,b.z2-0.55,null,false); }
+    box(b.x2-b.x1-2,0.09,0.09,M(0xd8e4ea,0.4),cx,0.98,b.z1+0.55,null,false);
+    box(b.x2-b.x1-2,0.09,0.09,M(0xd8e4ea,0.4),cx,0.98,b.z2-0.55,null,false);
+    for(const p of [[b.x1+6,b.z1+1.1],[cx,b.z2-1.1],[b.x2-7,b.z1+1.1]]){
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.14,9,18),M(0xf4f1e8,0.6));
+      ring.position.set(p[0],1.25,p[1]); worldGroup.add(ring); }
+    addBlock(b.x2-4.5,b.z1+4,0.3,0.3,6.4,M(0xd8e4ea,0.4)); // mastro da proa
+    lamp(b.x1+3,b.z2-2.5); lamp(b.x2-3,b.z2-2.5);
+  } else if(n===9){ // pinheiros nevados, bonecos de neve, teleférico, lenha
+    for(const p of [[b.x1+3,b.z2-3],[b.x1+8,b.z2-6],[b.x2-3,b.z2-3],[b.x2-9,b.z2-7],[b.x1+4,b.z1+3],[b.x2-4,b.z1+3],[cx-13,b.z2-4],[cx+14,b.z2-5]])tree(p[0],p[1],true);
+    for(const p of [[cx-8,b.z2-3.4],[cx+9,b.z1+3.4]]){ if(!far(p[0],p[1]))continue;
+      const s1=new THREE.Mesh(new THREE.SphereGeometry(0.62,11,9),M(0xffffff,0.95)); s1.position.set(p[0],0.55,p[1]); worldGroup.add(s1);
+      const s2=new THREE.Mesh(new THREE.SphereGeometry(0.42,11,9),M(0xffffff,0.95)); s2.position.set(p[0],1.42,p[1]); worldGroup.add(s2);
+      colliders.push({x1:p[0]-0.62,z1:p[1]-0.62,x2:p[0]+0.62,z2:p[1]+0.62}); }
+    for(let i=0;i<6;i++){ const log=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,1.5,9),MAT.wood);
+      log.rotation.z=Math.PI/2; log.position.set(b.x1+4.5,0.22+Math.floor(i/3)*0.34,b.z1+6.5+(i%3)*0.38);
+      log.castShadow=true; worldGroup.add(log); }
+    addBlock(b.x1+4.5,b.z1+7.1,1.8,1.5,0.9,MAT.wood);
+    lamp(cx,b.z2-2); lamp(b.x1+3,b.z1+8);
+  } else if(n===10){ // jardim diplomático, bandeira, guarita, carros oficiais
+    for(const p of [[b.x1+3,b.z2-3],[b.x2-3,b.z2-3],[b.x1+3,b.z1+3],[b.x2-3,b.z1+3],[cx-15,b.z2-4],[cx+15,b.z2-4]])tree(p[0],p[1]);
+    box(0.12,6.2,0.12,MAT.dark,cx-6,3.1,b.z2-5,null,false);
+    box(1.9,1.1,0.05,M(0x2e5a7a,0.85),cx-5,5.55,b.z2-5,null,false);
+    box(0.65,1.1,0.06,M(0xd9a441,0.85),cx-5.62,5.55,b.z2-5,null,false);
+    addBlock(b.x2-4.5,b.z2-4.5,2.6,2.6,2.5,M(0xe8e2d4,0.9)); // guarita
+    box(3.1,0.22,3.1,M(0x2e3440,0.8),b.x2-4.5,2.72,b.z2-4.5,null,false);
+    car(cx+12,b.z2-3.4,0x0e1014); car(b.x1+6,b.z1+3.4,0x23283a);
+    lamp(b.x1+3,b.z2-2); lamp(b.x2-8,b.z2-2);
   }
 }
 function buildGenericMission(n){
-  const spec=GEN_MISSIONS[n]; curFloor=0; buildParent=null;
-  genExterior(spec);
+  const spec=GEN_MISSIONS[n], L=spec.layout; GEN_CTX=spec; curFloor=0; buildParent=null;
+  const b=L.bounds;
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(b.x2-b.x1+26,b.z2-b.z1+26),
+    new THREE.MeshStandardMaterial({color:spec.ground,roughness:1}));
+  ground.rotation.x=-Math.PI/2; ground.position.set((b.x1+b.x2)/2,-0.03,(b.z1+b.z2)/2);
+  ground.receiveShadow=true; worldGroup.add(ground);
+  for(const g of (L.ground||[]))floorSlab(g[0],g[1],g[2],g[3],g[4],0.035);
+  for(const id in L.rooms){ const info=L.rooms[id]; floorSlab(info[4],info[5],info[6],info[7],info[2],info[8]?0.05:0.06); }
+  // perímetro do terreno (cerca/muro/casco) com vão onde houver porta externa no limite
+  const fenceMat=new THREE.MeshStandardMaterial({color:L.fenceColor||0x4b545f,roughness:0.65});
+  const perim=[{horiz:true,fixed:b.z1,from:b.x1,to:b.x2},{horiz:true,fixed:b.z2,from:b.x1,to:b.x2},
+               {horiz:false,fixed:b.x1,from:b.z1,to:b.z2},{horiz:false,fixed:b.x2,from:b.z1,to:b.z2}];
+  // paredes: segmentos de todas as salas + perímetro, divididos nos vãos das
+  // portas e nas junções em T, deduplicados — sem parede dupla nem embutida
+  const rawSegs=[];
+  for(const id in L.rooms){ const info=L.rooms[id], r=info.slice(4,8), hh=info[8]?1.05:3.44;
+    rawSegs.push({horiz:true,fixed:r[1],from:r[0],to:r[2],h:hh},{horiz:true,fixed:r[3],from:r[0],to:r[2],h:hh},
+                 {horiz:false,fixed:r[0],from:r[1],to:r[3],h:hh},{horiz:false,fixed:r[2],from:r[1],to:r[3],h:hh}); }
   const wallMat=new THREE.MeshStandardMaterial({color:spec.wall,roughness:0.92,map:TEX.plaster});
-  const wallSeen=new Set();
-  const wallSeg=(cx,cz,w,d)=>{ const key=[cx.toFixed(2),cz.toFixed(2),w.toFixed(2),d.toFixed(2)].join(',');
-    if(wallSeen.has(key))return; wallSeen.add(key); addWall(cx,cz,w,d,wallMat,3.44); };
-  const doorAt=(x,z)=>GEN_DOORS.some(dd=>Math.abs(dd[0]-x)<0.01&&Math.abs(dd[1]-z)<0.01);
-  // paredes de cada sala com vãos exatamente nas portas (sem porta embutida)
-  for(const id in GEN_ROOMS){
-    const r=GEN_ROOMS[id], info=spec.rooms[id];
-    floorSlab(r[0],r[1],r[2],r[3],info[2],0.06);
-    const edges=[
-      {horiz:true,fixed:r[1],from:r[0],to:r[2]},   // norte
-      {horiz:true,fixed:r[3],from:r[0],to:r[2]},   // sul
-      {horiz:false,fixed:r[0],from:r[1],to:r[3]},  // oeste
-      {horiz:false,fixed:r[2],from:r[1],to:r[3]}   // leste
-    ];
-    for(const e of edges){
-      const gaps=GEN_DOORS.filter(dd=>e.horiz?(Math.abs(dd[1]-e.fixed)<0.01&&dd[0]>e.from&&dd[0]<e.to)
-                                            :(Math.abs(dd[0]-e.fixed)<0.01&&dd[1]>e.from&&dd[1]<e.to))
-        .map(dd=>e.horiz?dd[0]:dd[1]).sort((a,b)=>a-b);
-      let cur=e.from;
-      const seg=(a,b)=>{ if(b-a<0.25)return; const mid=(a+b)/2;
-        if(e.horiz)wallSeg(mid,e.fixed,b-a,0.4); else wallSeg(e.fixed,mid,0.4,b-a); };
-      for(const g of gaps){ seg(cur,g-0.9); cur=g+0.9; }
-      seg(cur,e.to);
+  const buildSegs=(segs,mat,h)=>{
+    const pieces=new Map();
+    for(const s of segs){
+      const cuts=new Set([s.from,s.to]);
+      for(const dd of L.doors){ const onLine=s.horiz?Math.abs(dd[1]-s.fixed)<0.01:Math.abs(dd[0]-s.fixed)<0.01;
+        const pos=s.horiz?dd[0]:dd[1];
+        if(onLine&&pos>s.from&&pos<s.to){ cuts.add(pos-0.92); cuts.add(pos+0.92); } }
+      for(const o of segs){ if(o.horiz===s.horiz)continue;
+        const cross=s.horiz?o.fixed:s.fixed, along=s.horiz?s.fixed:o.fixed;
+        if(cross>s.from&&cross<s.to&&along>o.from-0.01&&along<o.to+0.01)cuts.add(cross); }
+      const pts=[...cuts].sort((a,c)=>a-c);
+      for(let i=0;i<pts.length-1;i++){ const a=pts[i],c=pts[i+1]; if(c-a<0.18)continue;
+        // trecho que cai dentro do vão de uma porta não vira parede
+        const mid=(a+c)/2;
+        const inGap=L.doors.some(dd=>{ const onLine=s.horiz?Math.abs(dd[1]-s.fixed)<0.01:Math.abs(dd[0]-s.fixed)<0.01;
+          const pos=s.horiz?dd[0]:dd[1]; return onLine&&Math.abs(mid-pos)<0.92; });
+        if(inGap)continue;
+        const key=(s.horiz?'h':'v')+s.fixed.toFixed(2)+':'+a.toFixed(2)+'-'+c.toFixed(2);
+        const prev=pieces.get(key);
+        pieces.set(key,{horiz:s.horiz,fixed:s.fixed,from:a,to:c,h:Math.max(s.h||h,prev?prev.h:0)}); }
+    }
+    for(const p of pieces.values()){ const mid=(p.from+p.to)/2, len=p.to-p.from;
+      if(p.horiz)addWall(mid,p.fixed,len,0.4,mat,p.h||h); else addWall(p.fixed,mid,0.4,len,mat,p.h||h); }
+  };
+  buildSegs(rawSegs,wallMat,3.44);
+  buildSegs(perim,fenceMat,2.35);
+  for(const dd of L.doors){ const door=addDoor(dd[0],dd[1],!!dd[2]);
+    if(dd[4]){ door.locked=true; door.cardDoor=true; } else if(dd[3])door.locked=true; }
+  // mobília típica de cada sala + luz de teto nas internas
+  const bulbM=new THREE.MeshBasicMaterial({color:0xffe3ae});
+  for(const id in L.rooms){ const info=L.rooms[id], r=info.slice(4,8);
+    genPropSet(r,info[3],L.doors);
+    if(!info[8]){ const c=[(r[0]+r[2])/2,(r[1]+r[3])/2];
+      const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),bulbM);
+      bulb.position.set(c[0],3.05,c[1]); worldGroup.add(bulb);
+      box(0.05,0.4,0.05,MAT.dark,c[0],3.3,c[1],null,false); } }
+  // telhado + laje só sobre salas internas (forma própria por missão)
+  for(const id in L.rooms){ const info=L.rooms[id]; if(info[8])continue; const r=info.slice(4,8);
+    addRoof(r[0]-0.3,r[1]-0.3,r[2]+0.3,r[3]+0.3,3.58,spec.roof);
+    addCeiling(r[0],r[1],r[2],r[3],3.44,0xf0e7d2); }
+  genExteriorProps(n,spec);
+  for(const c of (L.containers||[]))addContainer(c[0],c[1],c[2]);
+  for(const u of (L.uniforms||[]))addUniform(u[0],u[1],u[2],u[3],u[4]);
+  for(const c of (L.cameras||[]))makeCamera(c[0],c[1],c[2],c[3]);
+  const add=(x,z,r,label,act,dur)=>{ const it={x,z,y:0,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
+  if(L.safe){ addBlock(L.safe[0],L.safe[1],1,0.8,1.1,MAT.dark);
+    box(0.3,0.3,0.06,MAT.gold,L.safe[0],0.6,L.safe[1]+0.42,null,false);
+    interactables.push({x:L.safe[0],z:L.safe[1]+0.85,y:0,r:2.1,type:'safe',label:()=>'Pegar: '+spec.optional}); }
+  if(L.terminal)add(L.terminal[0],L.terminal[1],2.1,'Terminal de segurança — desligar câmeras (90s)',it=>{
+    G.camOffT=90; AudioSys.pickup(); toast('CÂMERAS DESLIGADAS','Circuito de vídeo fora do ar por 90 segundos.'); },1.1);
+  if(L.key){ box(0.4,0.25,0.4,MAT.gold,L.key[0],0.95,L.key[1],null,false);
+    addBlock(L.key[0],L.key[1],0.85,0.65,0.8,MAT.wood);
+    add(L.key[0],L.key[1]+0.8,2.0,'Pegar a chave-mestra',it=>{ it.done=true; G.hasMasterKey=true; AudioSys.pickup();
+      toast('CHAVE-MESTRA','Abre as portas trancadas desta missão.'); updateGearHUD(); }); }
+  if(L.cardPickup){ box(0.34,0.05,0.22,MAT.gold,L.cardPickup[0],0.92,L.cardPickup[1],null,false);
+    addBlock(L.cardPickup[0],L.cardPickup[1],0.85,0.65,0.8,MAT.wood);
+    add(L.cardPickup[0],L.cardPickup[1]+0.8,2.0,'Pegar o cartão/passe de acesso',it=>{ it.done=true; G.hasKeycard=true; AudioSys.pickup();
+      toast('CARTÃO DE ACESSO','Agora você entra em '+L.rooms[L.cardRoom][0]+' com disfarce válido.'); updateGearHUD(); }); }
+  // oportunidades próprias do lugar (variam por missão, sem receita fixa)
+  for(const op of (L.opps||[])){
+    if(op.type==='poison'){
+      const spot={x:op.x,z:op.z,r:2.7,targetName:op.target,poisoned:false,triggered:false}; poisonSpots.push(spot);
+      add(op.x,op.z+1.05,2.0,op.label,it=>{ if(G.poison<=0){ toast('SEM VENENO','Você já usou o frasco de veneno.'); return; }
+        it.done=true; G.poison--; spot.poisoned=true; AudioSys.pickup();
+        toast('ENVENENADO','Quando '+op.target+' passar por aqui, parecerá um acidente.'); updateGearHUD(); },0.8);
+    } else if(op.type==='sabotage'){
+      addBlock(op.x,op.z,1.15,1.15,1.5,MAT.wallDark);
+      add(op.x,op.z+1.05,2.1,op.label,it=>{ it.done=true; AudioSys.noiseBurst(0.4,0.2,900);
+        toast('SABOTADO','Vai explodir em 5 segundos. Saia da área.');
+        traps.push({t:5,fn:()=>explode(op.x,op.z,op.radius||6.5,op.msg,0)}); },0.7);
+    } else if(op.type==='accident'){
+      const spot={x:op.x,z:op.z,r:op.r||2.2,targetName:op.target,armed:false,triggered:false,msg:op.msg};
+      accidentSpots.push(spot);
+      add(op.x,op.z+1.05,2.0,op.label,it=>{ it.done=true; spot.armed=true; AudioSys.pickup();
+        toast('ARMADILHA PRONTA','Quando '+op.target+' passar por aqui, vai parecer um acidente.'); },0.8);
+    } else if(op.type==='drop'){
+      const chg=new THREE.Group(); chg.position.set(op.x,2.72,op.z); worldGroup.add(chg);
+      box(0.16,0.75,0.16,MAT.gold,0,0.42,0,chg,false); box(1.6,0.16,1.6,MAT.gold,0,0,0,chg,false);
+      box(0.55,0.32,0.55,MAT.gold,0,-0.22,0,chg,false);
+      chandMesh=chg; chandX=op.x; chandZ=op.z; chandFloorY=0;
+      const lever=op.lever||[op.x-3,op.z];
+      add(lever[0],lever[1],1.9,op.label,it=>{ it.done=true; dropChandelier(); },0.5);
     }
   }
-  const lockedSet=new Set(spec.locked||[]);
-  for(const dd of GEN_DOORS){
-    const door=addDoor(dd[0],dd[1],!!dd[2]);
-    const key=dd[0]+','+dd[1];
-    // porta da sala com cartão: qualquer porta que entra na sala cardRoom
-    const cr=GEN_ROOMS[spec.cardRoom];
-    const intoCard=spec.cardRoom&&((Math.abs(dd[1]-cr[1])<0.01||Math.abs(dd[1]-cr[3])<0.01)&&dd[0]>cr[0]&&dd[0]<cr[2]
-      ||(Math.abs(dd[0]-cr[0])<0.01||Math.abs(dd[0]-cr[2])<0.01)&&dd[1]>cr[1]&&dd[1]<cr[3]);
-    if(intoCard){ door.locked=true; door.cardDoor=true; }
-    else if(lockedSet.has(key))door.locked=true;
-  }
-  // props, luz de teto, quadros por sala
-  const bulbM=new THREE.MeshBasicMaterial({color:0xffe3ae});
-  for(const id in GEN_ROOMS){
-    const info=spec.rooms[id]; genPropSet(id,info[3],spec);
-    const c=genCenter(id);
-    const b=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8),bulbM);
-    b.position.set(c[0],3.05,c[1]); worldGroup.add(b);
-    box(0.05,0.4,0.05,MAT.dark,c[0],3.3,c[1],null,false);
-  }
-  // telhado fechado + laje segmentada sobre todo o prédio
-  addRoof(-34.3,-20.3,34.3,12.3,3.58,spec.roof);
-  addCeiling(-34,-20,34,12,3.44,0xf0e7d2);
-  // esconderijos, uniformes, câmeras
-  for(const id of ['SW','NE','S2']){ const r=GEN_ROOMS[id]; addContainer(r[0]+1.1,r[3]-1.1,'armário — '+spec.rooms[id][0]); }
-  for(const u of spec.uniforms){ const c=genCenter(u[0],[3.8,-3.4]); addUniform(c[0],c[1],u[1],u[2],u[3]); }
-  makeCamera(3.4,11.4,Math.PI,'Entrada'); makeCamera(0,-7.4,Math.PI,'Salão central');
-  { const c=genCenter(spec.cardRoom); makeCamera(c[0]+4,c[1]-4,Math.PI*1.25,spec.rooms[spec.cardRoom][0]); }
-  makeCamera(-25,-19.4,0,'Pátio norte'); makeCamera(25,11.4,Math.PI,'Saída sul');
-  makeCamera(-33,-7.4,Math.PI*0.7,'Ala oeste'); makeCamera(33,-7.4,Math.PI*1.3,'Ala leste');
-  const add=(x,z,r,label,act,dur)=>{ const it={x,z,y:0,r,label:()=>label,act:()=>act(it),dur:dur||0.6}; interactables.push(it); return it; };
-  // cofre (opcional), terminal, chave-mestra, cartão
-  { const c=genCenter(spec.safeRoom,[4.6,-4.2]);
-    addBlock(c[0],c[1],1,0.8,1.1,MAT.dark); box(0.3,0.3,0.06,MAT.gold,c[0],0.6,c[1]+0.42,null,false);
-    interactables.push({x:c[0],z:c[1]+0.8,y:0,r:2.1,type:'safe',label:()=>'Pegar: '+spec.optional}); }
-  { const c=genCenter(spec.terminalRoom,[-3.4,-3.6]);
-    add(c[0],c[1],2.1,'Terminal de segurança — desligar câmeras (90s)',it=>{ G.camOffT=90; AudioSys.pickup();
-      toast('CÂMERAS DESLIGADAS','Circuito de vídeo fora do ar por 90 segundos.'); },1.1); }
-  { const c=genCenter(spec.keyRoom,[-4.4,3.6]);
-    box(0.4,0.25,0.4,MAT.gold,c[0],0.95,c[1],null,false);
-    add(c[0],c[1],2.0,'Pegar a chave-mestra',it=>{ it.done=true; G.hasMasterKey=true; AudioSys.pickup();
-      toast('CHAVE-MESTRA','Abre as portas trancadas desta missão.'); updateGearHUD(); }); }
-  if(spec.cardRoom){ const c=genCenter(spec.cardPickupRoom,[4.4,3.6]);
-    box(0.34,0.05,0.22,MAT.gold,c[0],0.92,c[1],null,false);
-    add(c[0],c[1],2.0,'Pegar o cartão/passe de acesso',it=>{ it.done=true; G.hasKeycard=true; AudioSys.pickup();
-      toast('CARTÃO DE ACESSO','Agora você entra em '+spec.rooms[spec.cardRoom][0]+' com disfarce válido.'); updateGearHUD(); }); }
-  // oportunidades: veneno, gás, lustre/estrutura que cai
-  { const c=genCenter(spec.poison.room,[0,0]);
-    const spot={x:c[0],z:c[1],targetName:spec.poison.target,poisoned:false,triggered:false}; poisonSpots.push(spot);
-    add(c[0],c[1]+1.1,2.0,spec.poison.label,it=>{ if(G.poison<=0){ toast('SEM VENENO','Você já usou o frasco de veneno.'); return; }
-      it.done=true; G.poison--; spot.poisoned=true; AudioSys.pickup();
-      toast('ENVENENADO','Quando '+spec.poison.target+' passar por aqui, parecerá um acidente.'); updateGearHUD(); },0.8); }
-  { const c=genCenter(spec.gas.room,[4.6,3.8]);
-    addBlock(c[0],c[1],1.1,1.1,1.5,MAT.wallDark);
-    add(c[0],c[1]+1,2.1,spec.gas.label,it=>{ it.done=true; AudioSys.noiseBurst(0.4,0.2,900);
-      toast('GÁS VAZANDO','Vai explodir em 5 segundos. Saia da área.');
-      traps.push({t:5,fn:()=>explode(c[0],c[1],6.5,spec.gas.msg,0)}); },0.7); }
-  { const c=genCenter(spec.chand.room,[0,0]);
-    const chg=new THREE.Group(); chg.position.set(c[0],2.72,c[1]); worldGroup.add(chg);
-    box(0.16,0.75,0.16,MAT.gold,0,0.42,0,chg,false); box(1.6,0.16,1.6,MAT.gold,0,0,0,chg,false);
-    box(0.55,0.32,0.55,MAT.gold,0,-0.22,0,chg,false);
-    chandMesh=chg; chandX=c[0]; chandZ=c[1]; chandFloorY=0;
-    const r=GEN_ROOMS[spec.chand.room];
-    add(r[0]+1.2,c[1],1.9,spec.chand.label,it=>{ it.done=true; dropChandelier(); },0.5); }
-  // distrações e suprimentos espalhados
-  { const c=genCenter('F',[-4.4,-3]);
-    add(c[0],c[1],2.0,'Ligar o som do salão (distração)',it=>{ AudioSys.coin(); hearNoise(c[0],c[1],13,0);
-      toast('SOM LIGADO','Quem estiver perto vai conferir.'); },0.4); }
-  { const c=genCenter('S2',[4.4,-3.6]);
-    add(c[0],c[1],2.0,'Pegar suprimentos (veneno +1 · garrafas +1)',it=>{ it.done=true; G.poison++; G.bottles++;
-      AudioSys.pickup(); toast('SUPRIMENTOS','Veneno +1 · Garrafa +1.'); updateGearHUD(); }); }
-  { const c=genCenter('SW',[4.4,3.6]);
-    add(c[0],c[1],2.0,'Painel elétrico — cortar a energia do setor',it=>{ it.done=true; G.camOffT=60;
-      for(const zn of ZONES)if(zn.id===spec.cardRoom)zn.dark=true;
-      AudioSys.noiseBurst(0.3,0.3,300); toast('ENERGIA CORTADA','Área restrita no escuro: detecção reduzida. Câmeras fora por 60s.'); },0.9); }
+  if(L.distract)add(L.distract[0],L.distract[1],2.0,L.distract[2]||'Ligar o som do ambiente (distração)',it=>{
+    AudioSys.coin(); hearNoise(L.distract[0],L.distract[1],13,0);
+    toast('DISTRAÇÃO','Quem estiver perto vai conferir.'); },0.4);
+  if(L.supplies)add(L.supplies[0],L.supplies[1],2.0,'Pegar suprimentos (veneno +1 · garrafas +1)',it=>{
+    it.done=true; G.poison++; G.bottles++; AudioSys.pickup();
+    toast('SUPRIMENTOS','Veneno +1 · Garrafa +1.'); updateGearHUD(); });
+  if(L.panel)add(L.panel[0],L.panel[1],2.0,'Painel elétrico — cortar a energia do setor',it=>{
+    it.done=true; G.camOffT=60;
+    for(const zn of ZONES)if(zn.id===L.cardRoom)zn.dark=true;
+    AudioSys.noiseBurst(0.3,0.3,300); toast('ENERGIA CORTADA','Área restrita no escuro: detecção reduzida. Câmeras fora por 60s.'); },0.9);
 }
 function genZones(spec){
-  const zones=Object.keys(GEN_ROOMS).map(id=>{ const r=GEN_ROOMS[id],info=spec.rooms[id];
-    return {id,name:info[0],x1:r[0],z1:r[1],x2:r[2],z2:r[3],allow:info[1],card:id===spec.cardRoom}; });
-  zones.push({id:'south',name:'Exterior sul',x1:-42,z1:12,x2:42,z2:22,allow:ALL_DISGUISES()});
-  zones.push({id:'north',name:'Pátio norte',x1:-42,z1:-24,x2:42,z2:-20,allow:ALL_DISGUISES()});
-  zones.push({id:'west',name:'Lateral oeste',x1:-42,z1:-20,x2:-34,z2:12,allow:ALL_DISGUISES()});
-  zones.push({id:'east',name:'Lateral leste',x1:34,z1:-20,x2:42,z2:12,allow:ALL_DISGUISES()});
+  const L=spec.layout;
+  const zones=Object.keys(L.rooms).map(id=>{ const info=L.rooms[id], r=info.slice(4,8);
+    return {id,name:info[0],x1:r[0],z1:r[1],x2:r[2],z2:r[3],allow:info[1],card:id===L.cardRoom}; });
+  for(const z of (L.extZones||[]))zones.push({id:z.id,name:z.name,x1:z.x1,z1:z.z1,x2:z.x2,z2:z.z2,allow:z.allow||ALL_DISGUISES()});
   return zones;
 }
-function genTransit(){
-  const pts=GEN_DOORS.map(d=>[d[0],d[1]]);
-  for(const id in GEN_ROOMS)pts.push(genCenter(id));
-  pts.push([0,16],[0,-22],[-38,0],[38,0],[-26,16],[26,16]);
+function genTransit(spec){
+  const L=spec.layout;
+  const pts=L.doors.map(d=>[d[0],d[1]]);
+  for(const id in L.rooms){ const r=L.rooms[id].slice(4,8); pts.push([(r[0]+r[2])/2,(r[1]+r[3])/2]); }
+  for(const p of (L.transitExtra||[]))pts.push(p);
+  pts.push(L.spawn,[spec.extract.x,spec.extract.z]);
   return pts;
 }
 for(const n of [3,5,6,7,8,9,10]){
   const spec=GEN_MISSIONS[n];
   spec.exterior=spec.exterior||({3:'opera',5:'clinic',6:'station',7:'vineyard',8:'yacht',9:'snow',10:'embassy'})[n];
-  GEN[n]={zones:genZones(spec),transit:genTransit(),npcDefs:spec.cast(),
-    bounds:{x1:-42,z1:-24,x2:42,z2:22}};
-  MISSION_CFG[n]={targetNames:spec.targets,spawn:[0,19],spawnYaw:Math.PI,fleeTargets:false,
+  if(spec.layout.extract)spec.extract=spec.layout.extract;
+  GEN_CTX=spec;
+  GEN[n]={zones:genZones(spec),transit:genTransit(spec),npcDefs:spec.cast(),
+    bounds:spec.layout.bounds,poolRect:spec.layout.poolRect||null};
+  MISSION_CFG[n]={targetNames:spec.targets,spawn:spec.layout.spawn,spawnYaw:spec.layout.spawnYaw===undefined?Math.PI:spec.layout.spawnYaw,fleeTargets:false,
     extract:spec.extract,extractHint:'Siga o marcador verde até '+spec.exitName+'.',
     startToast:'MISSÃO '+String(n).padStart(2,'0')+' — '+spec.title,
     objTitle:'Eliminar '+spec.targets.join(' e '),
@@ -4361,6 +4872,8 @@ for(const n of [3,5,6,7,8,9,10]){
     targetName:spec.targets.join(' · '),targetDesc:spec.brief.targetDesc,intel:spec.brief.intel};
   const m=MISSIONS.find(mm=>mm.n===n); if(m)m.npcs=GEN[n].npcDefs.length;
 }
+GEN_CTX=null;
+
 
 /* ---------------- FLUXO DE TELAS ---------------- */
 const SCREENS=['menu','campaign','briefing','howto','pause','settings','complete','failed','systems'];
@@ -4399,7 +4912,7 @@ function teardownWorld(){
   while(worldGroup.children.length)worldGroup.remove(worldGroup.children[0]);
   colliders.length=0; doors.length=0; containers.length=0; interactables.length=0; camerasSec.length=0;
   for(const n of npcs)scene.remove(n.h.grp);
-  npcs.length=0; traps.length=0; poisonSpots.length=0;
+  npcs.length=0; traps.length=0; poisonSpots.length=0; accidentSpots.length=0;
   roofGroups.length=0; ceilingTiles.length=0; fadedWalls=[]; exitBeacon=null;
   chandMesh=null; chandState='up'; chandFloorY=0; dog=null; upperGroup=null; curFloor=0; buildParent=null; navGraphCache={};
   for(const f of fx){ scene.remove(f.obj); } fx.length=0;
@@ -4793,6 +5306,11 @@ function runDepthTests(){
     t('Missão 04: THE PRIVATE PARTY jogável, 45 NPCs, dois andares e cachorro',!!MISSION_CFG[4]&&!!BRIEFS[4]&&MISSIONS[3].play===true&&NPC_DEFS4.length===45&&NPC_DEFS4.some(d=>d.floor===1)&&typeof updateDog==='function',NPC_DEFS4.length+' NPCs definidos');
     t('Missões 5-10: clínica, trem, vinícola, iate, chalé e embaixada jogáveis',[5,6,7,8,9,10].every(mi=>!!MISSION_CFG[mi]&&!!BRIEFS[mi]&&MISSIONS[mi-1].play===true&&GEN[mi].npcDefs.length>=30),[5,6,7,8,9,10].map(mi=>GEN[mi].npcDefs.length).join('/')+' NPCs');
     t('Missões novas: zonas com área de cartão e disfarces por contexto',[3,5,6,7,8,9,10].every(mi=>GEN[mi].zones.some(z=>z.card))&&!!DISGUISES.doctor&&!!DISGUISES.conductor&&!!DISGUISES.farmer&&!!DISGUISES.sailor&&!!DISGUISES.instructor&&!!DISGUISES.diplomat,'jaleco, condutor, campo, tripulação, esqui, diplomata');
+    t('Mapas únicos: nenhuma planta repetida (salas/portas diferentes, sem molde 15/27)',(()=>{
+      const sig=[3,5,6,7,8,9,10].map(mi=>{ const L=GEN_MISSIONS[mi].layout;
+        return Object.keys(L.rooms).length+'/'+L.doors.length; });
+      return new Set(sig).size===sig.length&&!sig.includes('15/27'); })(),
+      [3,5,6,7,8,9,10].map(mi=>mi+':'+Object.keys(GEN_MISSIONS[mi].layout.rooms).length+' salas/'+GEN_MISSIONS[mi].layout.doors.length+' portas').join(' · '));
     t('Personagens: modelo humano com rosto, pescoço, ombros e mãos',(()=>{ const h=makeHuman({shirt:0x222222,hat:'hair'}); const ok=!!h.shoulders&&!!h.head&&!!h.body&&h.body.children.length>=12; scene.remove(h.grp); return ok; })(),'makeHuman v4');
     t('Texturas: materiais com mapas procedurais (mármore/madeira/metal/tecido)',!!(MAT.marble.map&&MAT.wood.map&&MAT.dark.map&&MAT.red.map),'canvas textures reutilizadas');
     t('Regressão: zonas e disfarces intactos',ZONES.length>=7&&!!DISGUISES.guard&&!!DISGUISES.waiter&&typeof isTrespassing==='function','');
