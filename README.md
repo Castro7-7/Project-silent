@@ -2,7 +2,7 @@
 
 Jogo de stealth em terceira pessoa no navegador, inspirado nos clássicos do gênero: infiltre-se, observe as rotas, troque de disfarce, elimine os alvos sem levantar suspeita — ou assuma o barulho e arque com as consequências.
 
-**Jogue agora:** https://muse.ai/s/project-silent-xwe7lxhf5hxfxc0/OiKjZrULg1pmm1vziibsb7PNNaw4RaSj0Ca4iFYNU60
+**Jogue agora:** https://castro7-7.github.io/Project-silent/
 
 ## Estado do jogo
 
@@ -50,8 +50,8 @@ Jogue em **paisagem**: joystick dinâmico no polegar esquerdo (empurre até a bo
 Clone o repositório e sirva a pasta com qualquer servidor estático, por exemplo:
 
 ```bash
-git clone https://github.com/Castro7-7/project-silent.git
-cd project-silent
+git clone https://github.com/Castro7-7/Project-silent.git
+cd Project-silent
 python3 -m http.server 8000
 ```
 

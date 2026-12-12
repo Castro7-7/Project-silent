@@ -1602,10 +1602,10 @@ function updatePlayer(dt){
   if(mag>0.01&&!player.hiddenIn){
     mx/=Math.max(mag,1); mz/=Math.max(mag,1);
     const sin=Math.sin(G.camYaw), cos=Math.cos(G.camYaw);
-    const wx=mx*cos - mz*sin*-1; // rotaciona entrada pela câmera
-    const wz=mz*cos + mx*sin*-1;
-    const dx=(Math.sin(G.camYaw)*mz + Math.cos(G.camYaw)*mx);
-    const dz=(Math.cos(G.camYaw)*mz - Math.sin(G.camYaw)*mx);
+    // câmera olha para (sin,cos); a direita da tela é (-cos,sin).
+    // mz>0 = frente (W / analógico para cima), mx>0 = direita (D / analógico para a direita)
+    const dx=sin*mz - cos*mx;
+    const dz=cos*mz + sin*mx;
     const res=collideCircle(player.x+dx*speed*dt,player.z+dz*speed*dt,0.34);
     player.x=res[0]; player.z=res[1];
     player.yaw=angLerp(player.yaw,Math.atan2(dx,dz),dt*10);
